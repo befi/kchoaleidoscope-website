@@ -31,7 +31,7 @@
 </style></noscript>
 </head>
 <body>
-<div class="page home" data-lang="en" lang="en" data-view="home">
+<div class="page home" data-lang="en" lang="en" data-at="home">
   <!-- The sky is the page. The app's own Solar renderer, compiled for the browser, draws on this canvas (SITE.engine
        in site.js) and stays behind everything. The stills were rendered by that same bundle and are its first frame. -->
   <div class="sky">
@@ -43,6 +43,7 @@
       <source media="not all and (max-aspect-ratio:89/50)" srcset="assets/solar-bleed-d195-1366x700-2x.webp" width="2732" height="1400">
       <source media="not all and (max-aspect-ratio:8/5)" srcset="assets/solar-bleed-d178-1920x1080-2x.webp" width="3840" height="2160">
       <source media="(min-aspect-ratio:5/4)" srcset="assets/solar-bleed-d160-1440x900-2x.webp" width="2880" height="1800">
+      <source media="(min-aspect-ratio:7/10)" srcset="assets/solar-bleed-band-900x900-2x.webp" width="1800" height="1800">
       <img src="assets/solar-bleed-tall-483x1050-2x.webp" alt="The Solar system of Kchoaleidoscope: a sun and its worlds made of points of light on a dark sky" width="966" height="2100">
     </picture>
   </div>
@@ -56,9 +57,12 @@
       <a href="#hand" data-view="hand"><span lang="en">Hand mode</span><span lang="de">Handmodus</span></a>
       <a href="#studio" data-view="studio">Studio</a>
     </nav>
-    <div class="lang" role="group" aria-label="Language">
-      <button type="button" id="lang-en" data-l="en" aria-pressed="true">EN</button>
-      <button type="button" id="lang-de" data-l="de" aria-pressed="false">DE</button>
+    <div class="ctrl">
+      <button class="snd" type="button" id="sound-toggle" aria-pressed="false" aria-label="Sound"><img class="snd__off" src="assets/st/s-sound-off.svg" alt="" width="24" height="24"><img class="snd__on" src="assets/st/s-sound-on.svg" alt="" width="24" height="24"></button>
+      <div class="lang" role="group" aria-label="Language">
+        <button type="button" id="lang-en" data-l="en" aria-pressed="true">EN</button>
+        <button type="button" id="lang-de" data-l="de" aria-pressed="false">DE</button>
+      </div>
     </div>
   </header>
 
@@ -68,7 +72,7 @@
        wrapped by word as the app wraps it; the text here is what shows without scripts and what is read aloud.
        Tapping a world shows that world's view; site.js writes those five from SITE.worlds. -->
   <main class="views" id="views">
-    <section class="view is-on" data-view="home" id="home">
+    <section class="view view--home is-on" data-view="home" id="home">
       <h1 class="view__title"><span class="wm"><span class="wm__still"><img class="wordmark" src="assets/wordmark.webp" alt="Kchoaleidoscope" width="852" height="150"><img class="tw" src="assets/wordmark-tw1.webp" alt="" width="852" height="150"><img class="tw" src="assets/wordmark-tw2.webp" alt="" width="852" height="150"><img class="tw" src="assets/wordmark-tw3.webp" alt="" width="852" height="150"><img class="tw" src="assets/wordmark-tw4.webp" alt="" width="852" height="150"><img class="tw" src="assets/wordmark-tw5.webp" alt="" width="852" height="150"></span><canvas class="wm__live" aria-hidden="true"></canvas></span></h1>
       <div class="view__text">
         <p class="lede" lang="en" data-st="t-home-en">A universe of living light.</p>
@@ -80,18 +84,18 @@
       </div>
     </section>
 
-    <section class="view" data-view="app" id="app">
+    <section class="view view--sub" data-view="app" id="app">
       <h2 class="view__title"><img class="st" lang="en" src="assets/st/h-app-en.svg" alt="The app"><img class="st" lang="de" src="assets/st/h-app-de.svg" alt="Die App"></h2>
       <div class="view__text">
-        <p class="lede" lang="en" data-st="t-app-en">Fire, water and sparks react to touch, tilt and music. Offline, no ads, no tracking.</p>
-        <p class="lede" lang="de" data-st="t-app-de">Feuer, Wasser und Funken reagieren auf Berührung, Neigung und Musik. Offline, ohne Werbung, ohne Tracking.</p>
+        <p class="lede" lang="en" data-st="t-app-en">Over fifty living elements, materials and light worlds react to touch, tilt and music. Offline, no ads, no tracking.</p>
+        <p class="lede" lang="de" data-st="t-app-de">Über fünfzig lebendige Elemente, Materialien und Lichtwelten reagieren auf Berührung, Neigung und Musik. Offline, ohne Werbung, ohne Tracking.</p>
         <p class="small" lang="en" data-st="t-app-warn-en">Bright, sometimes flickering light. Do not use the app if you are sensitive to light or prone to epileptic seizures.</p>
         <p class="small" lang="de" data-st="t-app-warn-de">Helles, teils flackerndes Licht. Nicht verwenden, wenn du lichtempfindlich bist oder zu epileptischen Anfällen neigst.</p>
         <p class="act"><a class="go" href="/app" data-keep-lang><span lang="en" data-st="t-app-more-en">› More about the app</span><span lang="de" data-st="t-app-more-de">› Mehr über die App</span></a></p>
       </div>
     </section>
 
-    <section class="view" data-view="music" id="music">
+    <section class="view view--sub" data-view="music" id="music">
       <h2 class="view__title"><img class="st" lang="en" src="assets/st/h-music-en.svg" alt="Music mode"><img class="st" lang="de" src="assets/st/h-music-de.svg" alt="Musikmodus"></h2>
       <div class="view__text">
         <p class="lede" lang="en" data-st="t-music-en" data-post="*">Ten live visualizers turn every beat into living light across eight colour palettes, with the app’s music or other apps.<span class="plain">*</span></p>
@@ -101,7 +105,7 @@
       </div>
     </section>
 
-    <section class="view" data-view="hand" id="hand">
+    <section class="view view--sub" data-view="hand" id="hand">
       <h2 class="view__title"><img class="st" lang="en" src="assets/st/h-hand-en.svg" alt="Hand mode"><img class="st" lang="de" src="assets/st/h-hand-de.svg" alt="Handmodus"></h2>
       <div class="view__text">
         <p class="lede" lang="en" data-st="t-hand-en" data-post="*">Draw in the air and control the whole app with gestures.<span class="plain">*</span></p>
@@ -111,7 +115,7 @@
       </div>
     </section>
 
-    <section class="view" data-view="studio" id="studio">
+    <section class="view view--sub" data-view="studio" id="studio">
       <h2 class="view__title"><img class="st" src="assets/st/h-studio.svg" alt="Kchoal Monas"></h2>
       <div class="view__text">
         <p class="lede" lang="en" data-st="t-studio-en">An independent solo app studio in Vienna.</p>
@@ -119,7 +123,6 @@
       </div>
     </section>
   </main>
-
 
   <footer class="legal">
     <a href="/privacy"><span lang="en">Privacy</span><span lang="de">Datenschutz</span></a>

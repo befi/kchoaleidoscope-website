@@ -42,10 +42,19 @@ h1 .st,h2 .st,.doc-title .st{--h:22px}
 /* header */
 .top{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:64px}
 .brand{color:var(--star);font-size:1.0625rem;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
+.ctrl{display:flex;align-items:center;gap:4px;margin-right:-10px}
 .lang{display:flex;gap:2px;margin-right:-10px}
+.ctrl .lang{margin-right:0}
 .lang button{position:relative;font:inherit;min-width:44px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--dim);cursor:pointer;transition:color .25s ease,text-shadow .25s ease}
 .lang button[aria-pressed="true"]{color:var(--star);text-shadow:0 0 12px rgba(170,228,255,.42),0 1px 8px #000}
 .lang button[aria-pressed="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:8px;height:1px;background:linear-gradient(90deg,transparent,rgba(162,232,255,.92),rgba(216,180,255,.92),transparent);box-shadow:0 0 8px rgba(155,228,255,.55)}
+/* Icon-only Sternenschrift sound toggle (assets/st/s-sound-*.svg): no visible label, 44x44 hit target. */
+.snd{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:0;background:none;cursor:pointer;opacity:.68;transition:opacity .25s ease,filter .25s ease}
+.snd img{display:block;width:23px;height:23px;pointer-events:none}
+.snd .snd__on,.snd[aria-pressed="true"] .snd__off{display:none}
+.snd[aria-pressed="true"] .snd__on{display:block}
+.snd[aria-pressed="true"]{opacity:1;filter:drop-shadow(0 0 8px rgba(124,238,255,.55))}
+.snd[aria-pressed="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:8px;height:1px;background:linear-gradient(90deg,transparent,rgba(124,238,255,.92),rgba(216,180,255,.92),transparent);box-shadow:0 0 8px rgba(124,238,255,.55)}
 
 /* start page: the sky is the page. The app's own Solar system fills the screen and stays there; nothing scrolls.
    One view shows at a time: a star-written title where the app shows a focused planet's name (13 % from the top, at
@@ -61,34 +70,32 @@ h1 .st,h2 .st,.doc-title .st{--h:22px}
 /* The sections (The app, Music mode, Hand mode, Studio) sit in the header beside the name and the language. On upright
    screens under 880 px they are a clean second line under the top row: --hd is the room that line takes above the views.
    Below the sky there is only the legal line and the accounts' marks. */
-:root{--foot:calc(74px + env(safe-area-inset-bottom,0px));--hd:38px}
+:root{--foot:calc(62px + env(safe-area-inset-bottom,0px));--hd:38px}
 .home{position:fixed;inset:0;overflow:hidden;font-size:.9375rem}
-.sky{position:absolute;z-index:0;left:0;right:0;top:0;height:min(calc(100% - 44px),200vw);overflow:hidden;container-type:size}
-.sky::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.88) 0%,rgba(0,0,0,.58) 10%,rgba(0,0,0,.22) 17%,transparent 25%),linear-gradient(to top,rgba(0,0,0,.92) 0%,rgba(0,0,0,.76) 14%,rgba(0,0,0,.38) 26%,transparent 40%)}
-.fx{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:block}
+.sky{position:absolute;z-index:0;left:0;right:0;top:0;height:100%;overflow:hidden;container-type:size}
+.sky::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;background:linear-gradient(to bottom,rgba(0,0,0,.58) 0%,transparent 56px),linear-gradient(to top,#000 0%,rgba(0,0,0,.78) 32px,transparent 54px)}
+.fx{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;display:none}
 .sky canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .6s ease}
 /* The still covers the sky; site.js sets its box so every body lies where the live frame will have it. */
 .sky img{position:absolute;left:var(--sl,0px);top:var(--st,0px);width:var(--sw,100%);height:var(--sh,100%);max-width:none;object-fit:cover;pointer-events:none;transition:opacity .6s ease,visibility 0s linear .6s}
 .live .sky canvas{opacity:1}
 .live .sky img{opacity:0;visibility:hidden}
-.home .top{position:absolute;left:0;right:0;top:0;z-index:3;padding-top:max(6px,env(safe-area-inset-top,0px));padding-left:var(--gl);padding-right:var(--gr);pointer-events:none;text-shadow:0 0 12px rgba(170,225,255,.32),0 1px 10px #000,0 0 4px #000}
+.home .top{position:absolute;left:0;right:0;top:0;z-index:4;padding-top:max(6px,env(safe-area-inset-top,0px));padding-left:var(--gl);padding-right:var(--gr);pointer-events:none;text-shadow:0 0 12px rgba(170,225,255,.32),0 1px 10px #000,0 0 4px #000}
 .home .top a,.home .top button{pointer-events:auto}   /* the sky keeps the finger between them */
 
 /* A view dissolves smoothly as a single veil (title, text and dark backdrop together), while stars and words keep their
-   entrance bound to .run so leaving a view never snaps unfinished animations. Active titles and copy float softly in
-   zero gravity like the wordmark, paused when hidden. */
+   entrance bound to .run so leaving a view never snaps unfinished animations. Nothing in the SVG text animates forever:
+   every live frame belongs to the Solar sky (measured FP6 rule). */
 .views{position:absolute;inset:0;z-index:2;pointer-events:none}
+.views::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.80) 6%,rgba(0,0,0,.58) 16%,rgba(0,0,0,.22) 25%,transparent 33%);transition:opacity .28s ease}
+.views.is-fg-text::before{opacity:0;transition:none}
 .view{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .32s cubic-bezier(.4,0,.2,1),visibility 0s linear .32s}
+.view.is-off{content-visibility:hidden}
 .view.is-on{opacity:1;visibility:visible;transition:opacity .42s cubic-bezier(0,0,.2,1),visibility 0s}
-.view__title{position:absolute;left:10%;right:10%;top:max(calc(62px + var(--hd) + 12px),calc(11.5% + var(--hd)));z-index:1;display:flex;justify-content:center}
-/* A soft, borderless dark aura behind every title (including KCHOALEIDOSCOPE) keeps letters sharp when a planet passes behind them. */
-.view__title::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(130%,34rem);height:calc(100% + 76px);z-index:-1;pointer-events:none;background:radial-gradient(ellipse 56% 52% at 50% 50%,rgba(0,0,0,.84) 0%,rgba(0,0,0,.58) 46%,rgba(0,0,0,.18) 74%,transparent 100%)}
-.view:not([data-view="home"]) .view__title{animation:drift-y 3.8s ease-in-out infinite alternate}
-.view:not(.is-on) .view__title,.view:not(.is-on) .view__text{animation-play-state:paused}
-@keyframes drift-y{from{transform:translateY(-2.5px)}to{transform:translateY(2.5px)}}
-@keyframes drift-y-soft{from{transform:translateY(-1.5px)}to{transform:translateY(1.5px)}}
-@keyframes star-breath{from{opacity:1}to{opacity:.86}}
-.view__title .st{--h:1.5rem;object-position:center;margin:calc(-.5*var(--h)) 0}
+.view__title{position:absolute;left:10%;right:10%;top:max(calc(60px + var(--hd) + 14px),calc(11% + var(--hd)));z-index:1;display:flex;justify-content:center}
+/* A tight, light dark aura behind titles keeps letters crisp if a planet passes behind them without dimming the sky. */
+.view__title::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(115%,30rem);height:calc(100% + 36px);z-index:-1;pointer-events:none;background:radial-gradient(ellipse 54% 50% at 50% 50%,rgba(0,0,0,.56) 0%,rgba(0,0,0,.26) 52%,transparent 100%)}
+.view__title .st{--h:1.28rem;object-position:center;margin:calc(-.5*var(--h)) 0}
 /* Owner rule: the wordmark Kchoaleidoscope is one word on one line in the shipped letterforms. It only ever scales. */
 .wm{position:relative;display:block;width:min(100%,25rem,64vh)}
 .wm img{display:block;width:100%;height:auto}
@@ -117,25 +124,29 @@ h1 .st,h2 .st,.doc-title .st{--h:22px}
 @keyframes wm-y{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
 @keyframes wm-x{from{translate:-1px 0}to{translate:1px 0}}
 @keyframes wm-tw{to{opacity:.85}}
-.view[data-view="home"] .view__title{left:var(--gl);right:var(--gr)}   /* on a phone the name takes the whole width */
-/* A rich, borderless dark cosmic veil hugs only the text block so every line stays sharp even if the Sun or a planet
-   moves behind it, without boxing the text or dimming the rest of the sky. */
-.view__text{position:absolute;left:0;right:0;padding:46px var(--gr) 22px var(--gl);bottom:calc(var(--foot) - 22px);text-align:center;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000;background:radial-gradient(ellipse 68% 54% at 50% 58%,rgba(0,0,0,.78) 0%,rgba(0,0,0,.52) 55%,transparent 100%),linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.56) 24%,rgba(0,0,0,.78) 52%,rgba(0,0,0,.64) 86%,transparent 100%);animation:drift-y-soft 4.9s ease-in-out -1.4s infinite alternate}
+/* Weightless zero-gravity hover for all other sky titles and copy, matching the floating Kchoaleidoscope wordmark.
+   Compositor-only transform on 1 layer per active view, paused whenever hidden (0 ms paint, composes cleanly with audio motion). */
+.view--sub .view__title>*{animation:hover-title 3.8s ease-in-out -.9s infinite alternate;animation-play-state:paused}
+.view__text{animation:hover-copy 4.6s ease-in-out -1.7s infinite alternate;animation-play-state:paused}
+.view.is-on.view--sub .view__title>*,.view.is-on .view__text{animation-play-state:running}
+@keyframes hover-title{from{transform:translate3d(-.7px,-2.5px,0)}to{transform:translate3d(.7px,2.5px,0)}}
+@keyframes hover-copy{from{transform:translate3d(.5px,-2px,0)}to{transform:translate3d(-.5px,2px,0)}}
+.view--home .view__title{left:var(--gl);right:var(--gr)}   /* on a phone the name takes the whole width */
+/* Text floats cleanly with no separate backdrop box — the single continuous bottom gradient on .sky::before keeps it legible with zero seams. */
+.view__text{position:absolute;left:0;right:0;padding:18px var(--gr) 12px var(--gl);bottom:calc(var(--foot) - 4px);text-align:center;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000;background:none}
 .view__text a{pointer-events:auto}
-.view__text p{max-width:38ch;margin-inline:auto}
+.view__text p{max-width:32ch;margin-inline:auto}
 /* a column with gaps: the hidden other language takes no room (a margin between siblings would count it) */
-.view__text{display:flex;flex-direction:column;gap:10px}
+.view__text{display:flex;flex-direction:column;gap:12px}
 .view__text>*{width:100%}            /* a definite width: setText wraps to it (auto margins would shrink it to its content) */
 .view__text>.act{margin-top:2px}
-.view__text>.small{margin-top:6px}
-.view__text>.act+.hint{margin-top:10px}
-.lede{font-size:1.25rem;line-height:1.45;color:var(--star);text-wrap:balance}
-.go{font-size:1.08rem;color:var(--star);text-decoration-color:var(--quiet);white-space:nowrap}
-span.go{font-size:1rem}                  /* warm solar champagne action: distinct step under the headline */
-.hint{color:var(--quiet);font-size:.9rem;transition:opacity .8s ease}
-.view.is-on .hint{animation:breathe 2.6s cubic-bezier(.37,0,.63,1) 2s infinite alternate}
-.view.is-on .lede .stx{animation:star-breath 4.4s ease-in-out 1.4s infinite alternate}
-.view.is-on .act .stx{animation:star-breath 3.6s ease-in-out 1.8s infinite alternate}
+.view__text>.small{margin-top:2px;max-width:42ch}
+.view__text>.act+.hint{margin-top:6px}
+.lede{font-size:1.04rem;line-height:1.48;color:var(--star);text-wrap:balance}
+.go{font-size:.98rem;color:var(--star);text-decoration-color:var(--quiet);white-space:nowrap}
+span.go{font-size:.94rem}                  /* warm solar champagne action: distinct step under the headline */
+.hint{color:var(--quiet);font-size:.82rem;transition:opacity .8s ease}
+.view.is-on .hint{animation:breathe 2.6s cubic-bezier(.37,0,.63,1) 2.2s 4 alternate}
 html:not(.live) .hint{opacity:0;pointer-events:none}
 .still .worlds{left:0;right:0;top:calc(13% + var(--hd) + min(100vw - var(--gl) - var(--gr),27rem)*.176 + .25rem);justify-content:center;flex-wrap:wrap;gap:0 14px;font-size:.8125rem}
 .still .home[data-mode="read"] .worlds{visibility:hidden}
@@ -182,18 +193,18 @@ a.go .ln{padding-bottom:calc(.34*var(--L));background:linear-gradient(90deg,rgba
 .view__text .fxs{max-width:30rem;margin-top:calc(6px - .475*var(--h));margin-bottom:calc(-.15*var(--h))}   /* not 38ch: the box has no font size, so its spaces take no room */
 .fxs.run .st{animation:fx-in .48s cubic-bezier(.2,.7,.2,1) var(--b,0s) both}
 @keyframes fx-in{from{opacity:0;transform:translateY(.5em) scale(.86)}}
-.small{font-size:1rem;line-height:1.6;color:var(--quiet)}
-.small .stx{opacity:.82}   /* notes a clear step quieter behind the view's sentence */
-.hint .stx{opacity:.82}
+.small{font-size:.78rem;line-height:1.55;color:var(--quiet)}
+.small .stx{opacity:.66}   /* notes genuinely quieter and smaller behind the view's main sentence */
+.hint .stx{opacity:.76}
 
 /* the four views of text, and the five worlds for whoever cannot tap the sky (shown when reached by keyboard) */
 .menu{display:flex;justify-content:center;gap:0 clamp(14px,2.2vw,28px);flex:1;pointer-events:none}
 .menu a{position:relative;pointer-events:auto;display:inline-flex;align-items:center;min-height:44px;color:var(--quiet);text-decoration:none;white-space:nowrap;transition:color .25s ease,text-shadow .25s ease}
-/* upright screens under 880 px (phones and square foldables): the sections sit on a clean centered second line */
-@media (max-width:879px) and (max-aspect-ratio:5/4){
+/* upright screens under 800 px (phones and portrait tablets): the sections sit on a clean centered second line */
+@media (max-width:799px) and (max-aspect-ratio:5/4){
   .home .top{flex-wrap:wrap;row-gap:2px;padding-top:max(10px,env(safe-area-inset-top,0px))}
-  .menu{order:3;flex-basis:100%;justify-content:center;gap:0 clamp(16px,4.5vw,34px);font-size:.9rem}
-  .menu a{min-height:38px}
+  .menu{order:3;flex-basis:100%;justify-content:center;gap:0 clamp(16px,4.5vw,34px);font-size:.86rem}
+  .menu a{min-height:36px;color:rgba(226,238,248,.60)}
 }
 /* narrow phones: spread the four sections evenly so German labels never wrap or touch */
 @media (max-width:500px) and (max-aspect-ratio:5/4){
@@ -201,34 +212,34 @@ a.go .ln{padding-bottom:calc(.34*var(--L));background:linear-gradient(90deg,rgba
 }
 .menu a[aria-current]{color:var(--star);text-shadow:0 0 14px rgba(170,228,255,.52),0 1px 8px #000}
 .menu a[aria-current]::after{content:"";position:absolute;left:-2px;right:-2px;bottom:6px;height:1px;background:linear-gradient(90deg,transparent,rgba(162,232,255,.95),rgba(216,180,255,.95),transparent);box-shadow:0 0 8px rgba(155,228,255,.6)}
-.worlds{position:absolute;left:var(--gl);top:calc(66px + var(--hd));z-index:4;display:flex;gap:16px}
+.worlds{position:absolute;left:var(--gl);top:calc(66px + var(--hd));z-index:5;display:flex;gap:16px}
 .worlds a{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;color:var(--star)}
 .worlds a:focus-visible{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
-.legal{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:3;display:flex;justify-content:center;align-items:center;gap:22px;min-height:36px;padding:0 var(--gr) 0 var(--gl);font-size:.8rem;color:var(--dim);text-shadow:0 0 12px #000,0 0 4px #000}
+.legal{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:4;display:flex;justify-content:center;align-items:center;gap:22px;min-height:36px;padding:0 var(--gr) 0 var(--gl);font-size:.8rem;color:var(--dim);text-shadow:0 0 12px #000,0 0 4px #000}
 .legal a{text-decoration:none;display:inline-flex;align-items:center;min-height:36px}
 /* The accounts: the platforms' marks as star figures (assets/st/s-*.svg, tools/sternenschrift/marks.kt.in), beside
    the legal links on every page. Each link is a 36 px target around a 23 px mark. */
-.soc{display:inline-flex;align-items:center;gap:2px;opacity:.88}
+.soc{display:inline-flex;align-items:center;gap:2px;opacity:.82}
 .soc a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px}
 .soc img{display:block;width:23px;height:23px}
 .legal .soc{margin-left:8px}
-/* A phone has no room for both in one row: the marks stand in their own row above the legal links, and the views keep
-   that row's height and a clear gap above it. */
+/* Narrow phones: keep legal links and social marks calmly on one compact bottom row to leave the sky spacious. */
 @media (max-width:560px){
-  :root{--foot:calc(106px + env(safe-area-inset-bottom,0px))}
-  .legal{bottom:max(10px,env(safe-area-inset-bottom,0px));flex-wrap:wrap;row-gap:2px}
-  .legal .soc{order:-1;flex-basis:100%;justify-content:center;margin-left:0}
+  :root{--foot:calc(54px + env(safe-area-inset-bottom,0px))}
+  .legal{bottom:max(8px,env(safe-area-inset-bottom,0px));gap:12px;font-size:.74rem}
+  .legal .soc{margin-left:4px;gap:0;opacity:.72}
+  .legal .soc a{min-width:30px;min-height:36px}
+  .legal .soc img{width:19px;height:19px}
 }
-@media (prefers-reduced-motion:reduce){.sky canvas,.sky img,.view,.hint{transition:none!important}.view__title,.view__text,.view.is-on .hint,.view.is-on .lede .stx,.view.is-on .act .stx,.st.run .s,.st.run .tw,.st.run .e,.wd,.mark,.fxs .st,.wm__still,.wm .tw{animation:none!important}.fx{display:none}}
+@media (prefers-reduced-motion:reduce){.sky canvas,.sky img,.view,.hint{transition:none!important}.view.is-on .hint,.st.run .s,.st.run .tw,.st.run .e,.wd,.mark,.fxs .st,.wm__still,.wm .tw,.view__title>*,.view__text{animation:none!important}.fx{display:none!important}}
 /* upright screens: scale gently by both width and height so square foldables do not bloat while tablets stay generous */
 @media (max-aspect-ratio:5/4){html.start{font-size:clamp(16px,calc(min(1.3vw,1vh) + 10.5px),21px)}}
 /* a small upright screen has little room under the worlds */
 @media (max-aspect-ratio:5/4) and (max-height:640px){
-  :root{--foot:calc(92px + env(safe-area-inset-bottom,0px))}
+  :root{--foot:calc(50px + env(safe-area-inset-bottom,0px))}
   .legal{bottom:max(6px,env(safe-area-inset-bottom,0px))}
-  .lede{font-size:1.1rem}.go{font-size:.98rem}.view__text>.act,.view__text>.small,.view__text>.act+.hint{margin-top:0}
+  .lede{font-size:.96rem}.go{font-size:.92rem}.view__text>.act,.view__text>.small,.view__text>.act+.hint{margin-top:0}
 }
-@media (max-aspect-ratio:5/4) and (min-width:561px) and (max-height:640px){:root{--foot:calc(64px + env(safe-area-inset-bottom,0px))}}
 /* running text that does not fit scrolls inside its view; only then does the text take the finger from the sky */
 .view__text{max-height:calc(100% - var(--foot) - 11.5% - var(--hd) - 4.2rem + 2.5rem);overflow-y:auto;scrollbar-width:none}
 .view__text::-webkit-scrollbar{display:none}
@@ -236,36 +247,39 @@ a.go .ln{padding-bottom:calc(.34*var(--L));background:linear-gradient(90deg,rgba
 
 @media (min-aspect-ratio:5/4){
   .home{--gl:max(var(--gut),env(safe-area-inset-left,0px),5vw);--gr:max(var(--gut),env(safe-area-inset-right,0px),3vw)}
-  /* The sky fills the whole screen, behind the text too, and stays bright; a rich feathered cosmic veil behind the
-     left text column keeps every line sharp if the user turns the Sun or a planet behind the words. */
+  /* The sky fills the whole screen at full brightness; a compact soft veil sits strictly behind the left text column
+     (fading out by 45 % width) so the Solar system at 62.5 % is never darkened. */
   .sky{height:100%}
-  .sky::before{background:linear-gradient(to bottom,rgba(0,0,0,.84) 0%,rgba(0,0,0,.38) 8%,transparent 16%),linear-gradient(to top,rgba(0,0,0,.84) 0%,rgba(0,0,0,.38) 8%,transparent 16%),radial-gradient(ellipse 48% 72% at 20% 52%,rgba(0,0,0,.86) 0%,rgba(0,0,0,.66) 46%,rgba(0,0,0,.26) 72%,transparent 100%)}
+  .sky::before{background:linear-gradient(to bottom,rgba(0,0,0,.56) 0%,transparent 56px),linear-gradient(to top,rgba(0,0,0,.54) 0%,transparent 48px)}
+  .views::before{background:radial-gradient(ellipse 26% 42% at 19% 50%,rgba(0,0,0,.58) 0%,rgba(0,0,0,.24) 58%,transparent 100%)}
   .view{left:var(--gl);right:auto;top:64px;bottom:52px;width:min(520px,calc(62.5vw - 32vh - 40px - var(--gl)));display:flex;flex-direction:column;gap:22px}
   .view__title{position:static;display:block;margin-top:auto}
   .view__title::before{display:none}
   .view__title .st{object-position:left center;margin-left:calc(-.5*var(--h))}
   .wm{width:100%;margin-left:-8px}
   .view__text{position:static;text-align:left;margin-bottom:auto;max-height:none;overflow:visible;padding:0;background:none}
-  .view__text p{margin-inline:0}
+  .view__text p{margin-inline:0;max-width:38ch}
+  .view__text>.small{max-width:38ch;margin-top:6px}
   .ln{margin-inline:0}
   .fxs,.view__text .fxs{text-align:left;margin-inline:calc(-.85*var(--h)) 0}
   .legal{left:var(--gl);right:auto;bottom:12px;justify-content:flex-start;padding:0}
   .small{font-size:1.15rem}
+  .small .stx{opacity:.82}
   .hint{font-size:1.05rem}
   /* without the sky the five worlds stand at the foot of the still, clear of the text column; a menu view hides them */
   .still .worlds{left:25%;top:auto;bottom:52px}
 }
-/* from 880 px upright, and on any wide screen, the header is one dead-centered grid line */
-@media (min-width:880px),(min-aspect-ratio:5/4){
+/* from 800 px upright (unfolded Fold / tablets), and on any wide screen, the header is one dead-centered grid line */
+@media (min-width:800px),(min-aspect-ratio:5/4){
   :root{--hd:0px}
   .home .top{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;column-gap:20px}
   .home .brand{justify-self:start}
   .home .menu{justify-self:center;flex:none}
-  .home .lang{justify-self:end}
+  .home .lang,.home .ctrl{justify-self:end}
 }
-@media (min-aspect-ratio:5/4) and (max-width:959px){
+@media (min-width:800px) and (max-width:959px),(min-aspect-ratio:5/4) and (max-width:959px){
   .home .top{column-gap:12px}
-  .home .menu{gap:0 clamp(10px,1.8vw,18px);font-size:.875rem}
+  .home .menu{gap:0 clamp(10px,1.8vw,18px);font-size:.84rem}
 }
 /* a low wide screen (a phone held sideways): a view taller than the screen scrolls, so there it takes the finger */
 @media (min-aspect-ratio:5/4) and (max-height:520px){
@@ -311,14 +325,19 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px}
 @media (min-width:960px){
   body{font-size:16px}
   .top{min-height:76px}
+  .doc{padding-block:40px 72px}
+}
+@media (min-width:960px) and (max-aspect-ratio:5/4){
+  .home .top{min-height:64px}
+}
+@media (min-width:960px) and (min-aspect-ratio:5/4){
   .home{font-size:1rem}
   .lede{font-size:clamp(1.3rem,1.9vw,2rem)}   /* the text column narrows with the window; so does the sentence */
   .go{font-size:1.12rem}
   span.go{font-size:1.02rem}
-  .view{top:76px}
   .view__title .st{--h:2.1rem}
   .fxs{--h:.95rem}
-  .doc{padding-block:40px 72px}
+  .view{top:76px}
 }
 /* a large screen: everything one step larger */
 @media (min-width:1600px) and (min-height:900px){
@@ -334,6 +353,14 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px}
   a.go:hover .ln{background-image:linear-gradient(90deg,rgba(255,224,168,.35),#fff,rgba(255,191,168,.35))}
   a.go:hover{filter:drop-shadow(0 0 8px rgba(255,224,168,.4))}
   .menu a:hover,.legal a:hover,.lang button:hover{color:var(--star);text-shadow:0 0 12px rgba(170,228,255,.45),0 1px 8px #000}
+  .snd:hover{opacity:1;filter:drop-shadow(0 0 8px rgba(170,228,255,.45))}
   .soc:hover{opacity:1}
+}
+/* Custom Sternenschrift mouse cursors strictly on fine-pointer desktops (touch devices stay untouched). */
+@media (pointer:fine) and (hover:hover){
+  body{cursor:url(assets/st/cur-default.svg) 16 16,default}
+  a,button,[role="button"]{cursor:url(assets/st/cur-pointer.svg) 16 16,pointer}
+  .live .sky canvas{cursor:url(assets/st/cur-default.svg) 16 16,grab}
+  .live .sky canvas:active{cursor:url(assets/st/cur-drag.svg) 16 16,grabbing}
 }
 .view:focus{outline:none}   /* a view takes focus when a link opens it; the ring belongs to links and buttons */
