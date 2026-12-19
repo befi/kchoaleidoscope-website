@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Kchoaleidoscope · Kchoal Monas</title>
-<meta name="description" content="Kchoaleidoscope: a universe of living light for Android. Touch, tilt, draw in the air or run live music visualizers. Offline, no ads, no tracking.">
+<title>Kchoaleidoscope · A universe shaped by your hands</title>
+<meta name="description" content="Draw with light and discover five worlds. Explore what’s free and what a single purchase adds. Coming soon to Google Play.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
@@ -12,7 +12,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://kchoal-monas.at/">
 <meta property="og:title" content="Kchoaleidoscope · Kchoal Monas">
-<meta property="og:description" content="A universe of living light for Android. Touch, tilt, draw in the air or run live music visualizers. Offline, no ads, no tracking.">
+<meta property="og:description" content="Turn the sky and explore the solar system of Kchoaleidoscope.">
 <meta property="og:image" content="https://kchoal-monas.at/assets/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -22,12 +22,14 @@
 <link rel="preload" href="assets/st/sternenschrift.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="assets/app-texts.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="site.css">
-<script>document.documentElement.classList.add('js')</script>
+<script>
+document.documentElement.classList.add('js')
+</script>
 <!-- Without scripts nothing can be tapped: the page then scrolls and shows every text one after the other. -->
 <noscript><style>
 .home{position:static;overflow:visible}.sky{position:fixed}.views{position:relative;padding:62vh var(--gr) 24px var(--gl)}
 .view,.view.is-on{position:static;width:auto;display:block;opacity:1;visibility:visible;margin-bottom:56px}.view__title>*,.view__text>*{opacity:1;transform:none}.view__title,.view__text{position:static}.view__title{margin-bottom:18px}
-.menu{display:none}.legal{position:static;padding:0 0 32px}
+.menu,.bench,.feature-close,[data-view="lab"].go,[data-view="my-sun"].go{display:none}.legal{position:static;padding:0 0 32px}
 </style></noscript>
 </head>
 <body>
@@ -47,11 +49,13 @@
       <img src="assets/solar-bleed-tall-483x1050-2x.webp" alt="The Solar system of Kchoaleidoscope: a sun and its worlds made of points of light on a dark sky" width="966" height="2100">
     </picture>
   </div>
+  
   <canvas class="fx" id="kchoal-fx" aria-hidden="true"></canvas>
 
   <header class="top">
     <a class="brand" href="/" data-keep-lang data-view="home">Kchoal Monas</a>
-    <nav class="menu" aria-label="Sections">
+    <nav class="menu" id="sections" aria-label="Sections">
+      <a href="/" data-view="home" data-keep-lang><span lang="en">Home</span><span lang="de">Start</span></a>
       <a href="#app" data-view="app"><span lang="en">The app</span><span lang="de">Die App</span></a>
       <a href="#music" data-view="music"><span lang="en">Music mode</span><span lang="de">Musikmodus</span></a>
       <a href="#hand" data-view="hand"><span lang="en">Hand mode</span><span lang="de">Handmodus</span></a>
@@ -66,6 +70,7 @@
     </div>
   </header>
 
+  
   <!-- One view shows at a time, as the app's tour shows one stage: a star-written title where the app shows a
        focused planet's name, one sentence, and at most a note and an action. Every line with data-st is set by
        site.js in star-writing the app's own code painted (assets/st/t-*.svg, tools/sternenschrift/stills.tsv),
@@ -75,11 +80,13 @@
     <section class="view view--home is-on" data-view="home" id="home">
       <h1 class="view__title"><span class="wm"><span class="wm__still"><img class="wordmark" src="assets/wordmark.webp" alt="Kchoaleidoscope" width="852" height="150"><img class="tw" src="assets/wordmark-tw1.webp" alt="" width="852" height="150"><img class="tw" src="assets/wordmark-tw2.webp" alt="" width="852" height="150"><img class="tw" src="assets/wordmark-tw3.webp" alt="" width="852" height="150"><img class="tw" src="assets/wordmark-tw4.webp" alt="" width="852" height="150"><img class="tw" src="assets/wordmark-tw5.webp" alt="" width="852" height="150"></span><canvas class="wm__live" aria-hidden="true"></canvas></span></h1>
       <div class="view__text">
-        <p class="lede" lang="en" data-st="t-home-en">A universe of living light.</p>
-        <p class="lede" lang="de" data-st="t-home-de">Ein Universum aus lebendigem Licht.</p>
-        <p class="act"><span class="go" id="play"><span lang="en" data-st="t-soon-en">Coming soon to Google Play</span><span lang="de" data-st="t-soon-de">Bald bei Google Play</span></span></p>
-        <p class="hint" lang="en" data-st="t-hint-en">Drag to turn the sky. Tap a world.</p>
-        <p class="hint" lang="de" data-st="t-hint-de">Dreh den Himmel. Tipp eine Welt an.</p>
+        <p class="lede" lang="en" data-st="t-home-en">A universe shaped by your hands.</p>
+        <p class="lede" lang="de" data-st="t-home-de">Ein Universum, geformt von deinen Händen.</p>
+        
+        <p class="act compare"><a class="go" href="/app#versions" data-keep-lang><span lang="en" data-st="t-compare-en">› Free or full version?</span><span lang="de" data-st="t-compare-de">› Gratis oder Vollversion?</span></a></p>
+        <p class="act availability"><span class="go" id="play"><span lang="en">Coming soon to Google Play</span><span lang="de">Bald bei Google Play</span></span></p>
+        <p class="hint" lang="en">Drag the sky. Tap a world.</p>
+        <p class="hint" lang="de">Himmel drehen. Welt antippen.</p>
         <noscript><p class="hint">Verda, Pandora, Voltara, Inkari, Jolla</p></noscript>
       </div>
     </section>
@@ -87,39 +94,46 @@
     <section class="view view--sub" data-view="app" id="app">
       <h2 class="view__title"><img class="st" lang="en" src="assets/st/h-app-en.svg" alt="The app"><img class="st" lang="de" src="assets/st/h-app-de.svg" alt="Die App"></h2>
       <div class="view__text">
-        <p class="lede" lang="en" data-st="t-app-en">Over fifty living elements, materials and light worlds react to touch, tilt and music. Offline, no ads, no tracking.</p>
-        <p class="lede" lang="de" data-st="t-app-de">Über fünfzig lebendige Elemente, Materialien und Lichtwelten reagieren auf Berührung, Neigung und Musik. Offline, ohne Werbung, ohne Tracking.</p>
-        <p class="small" lang="en" data-st="t-app-warn-en">Bright, sometimes flickering light. Do not use the app if you are sensitive to light or prone to epileptic seizures.</p>
-        <p class="small" lang="de" data-st="t-app-warn-de">Helles, teils flackerndes Licht. Nicht verwenden, wenn du lichtempfindlich bist oder zu epileptischen Anfällen neigst.</p>
-        <p class="act"><a class="go" href="/app" data-keep-lang><span lang="en" data-st="t-app-more-en">› More about the app</span><span lang="de" data-st="t-app-more-de">› Mehr über die App</span></a></p>
+        <p class="lede" lang="en" data-st="t-app-en">Start on Verda.</p>
+        <p class="lede" lang="de" data-st="t-app-de">Starte auf Verda.</p>
+        <p class="small" lang="en">Some effects flash and flicker brightly. If you are sensitive to light or prone to epileptic seizures, please do not use the app.</p>
+        <p class="small" lang="de">Manche Effekte blitzen und flackern hell. Wenn du lichtempfindlich bist oder zu epileptischen Anfällen neigst, nutze die App bitte nicht.</p>
+        <p class="act"><a class="go" href="/app#versions" data-keep-lang><span lang="en" data-st="t-app-more-en">› Free or full version?</span><span lang="de" data-st="t-app-more-de">› Gratis oder Vollversion?</span></a></p>
       </div>
     </section>
+
+    
 
     <section class="view view--sub" data-view="music" id="music">
       <h2 class="view__title"><img class="st" lang="en" src="assets/st/h-music-en.svg" alt="Music mode"><img class="st" lang="de" src="assets/st/h-music-de.svg" alt="Musikmodus"></h2>
       <div class="view__text">
-        <p class="lede" lang="en" data-st="t-music-en" data-post="*">Ten live visualizers turn every beat into living light across eight colour palettes, with the app’s music or other apps.<span class="plain">*</span></p>
-        <p class="lede" lang="de" data-st="t-music-de" data-post="*">Zehn Live-Visualizer machen jeden Beat zu lebendigem Licht in acht Farbpaletten, zur Musik der App oder aus anderen Apps.<span class="plain">*</span></p>
-        <p class="small" lang="en" data-st="t-music-note-en" data-pre="*"><span class="plain">*</span> App music needs no permission. For other apps, Android asks for the microphone, yet it stays off and nothing is recorded or sent.</p>
-        <p class="small" lang="de" data-st="t-music-note-de" data-pre="*"><span class="plain">*</span> App-Musik braucht keine Freigabe. Bei anderen Apps fragt Android nach dem Mikrofon, doch es bleibt aus und nichts wird aufgenommen oder gesendet.</p>
+        
+        <p class="lede" lang="en" data-st="t-music-en">Let the bass bend light.</p>
+        <p class="lede" lang="de" data-st="t-music-de">Der Bass biegt Licht.</p>
+        <p class="detail" lang="en">20 visualizers<span class="incl"> including Silk</span>, 8 color palettes</p>
+        <p class="detail" lang="de">20 Visualizer<span class="incl"> mit Silk</span>, 8 Farbpaletten</p>
+        
       </div>
     </section>
 
     <section class="view view--sub" data-view="hand" id="hand">
       <h2 class="view__title"><img class="st" lang="en" src="assets/st/h-hand-en.svg" alt="Hand mode"><img class="st" lang="de" src="assets/st/h-hand-de.svg" alt="Handmodus"></h2>
       <div class="view__text">
-        <p class="lede" lang="en" data-st="t-hand-en" data-post="*">Draw in the air and control the whole app with gestures.<span class="plain">*</span></p>
-        <p class="lede" lang="de" data-st="t-hand-de" data-post="*">Zeichne in die Luft und steuere die ganze App mit Gesten.<span class="plain">*</span></p>
-        <p class="small" lang="en" data-st="t-hand-note-en" data-pre="*"><span class="plain">*</span> Optional. What the front camera sees stays on your phone and is never recorded or sent.</p>
-        <p class="small" lang="de" data-st="t-hand-note-de" data-pre="*"><span class="plain">*</span> Optional. Was die Frontkamera sieht, bleibt auf deinem Handy und wird weder aufgezeichnet noch gesendet.</p>
+        
+        <p class="lede" lang="en" data-st="t-hand-en">Draw in the air.</p>
+        <p class="lede" lang="de" data-st="t-hand-de">Zeichne in die Luft.</p>
+        <p class="small" lang="en">Camera optional. No camera images are saved or sent.</p>
+        <p class="small" lang="de">Kamera optional. Keine Kamerabilder werden gespeichert oder übertragen.</p>
       </div>
     </section>
 
     <section class="view view--sub" data-view="studio" id="studio">
       <h2 class="view__title"><img class="st" src="assets/st/h-studio.svg" alt="Kchoal Monas"></h2>
       <div class="view__text">
-        <p class="lede" lang="en" data-st="t-studio-en">An independent solo app studio in Vienna.</p>
-        <p class="lede" lang="de" data-st="t-studio-de">Ein unabhängiges Solo-Studio für Apps in Wien.</p>
+        <p class="lede" lang="en" data-st="t-studio-en">Made in Vienna, star by star.</p>
+        <p class="detail" lang="en">An independent studio of one.</p>
+        <p class="lede" lang="de" data-st="t-studio-de">Aus Wien, Stern für Stern.</p>
+        <p class="detail" lang="de">Ein unabhängiges Ein-Personen-Studio.</p>
       </div>
     </section>
   </main>
@@ -127,7 +141,7 @@
   <footer class="legal">
     <a href="/privacy"><span lang="en">Privacy</span><span lang="de">Datenschutz</span></a>
     <a href="/support" data-keep-lang>Support</a>
-    <a href="/impressum">Impressum</a>
+    <a href="/impressum" data-keep-lang>Impressum</a>
     <span class="soc">
       <a href="https://www.instagram.com/kchoaleidoscope/" rel="noopener" aria-label="Instagram @kchoaleidoscope" title="Instagram @kchoaleidoscope"><img src="assets/st/s-instagram.svg" alt="" width="28" height="28"></a>
       <a href="https://www.tiktok.com/@kchoaleidoscope" rel="noopener" aria-label="TikTok @kchoaleidoscope" title="TikTok @kchoaleidoscope"><img src="assets/st/s-tiktok.svg" alt="" width="28" height="28"></a>
@@ -135,6 +149,7 @@
     </span>
   </footer>
 </div>
+
 <script src="site.js"></script>
 </body>
 </html>

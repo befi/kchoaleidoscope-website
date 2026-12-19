@@ -4,7 +4,8 @@
    app's own code by tools/sternenschrift/build.sh. Nothing in them is drawn by hand: re-run the tool instead.
 
    Layout: black sky, star-written text, nothing boxed. On the start page the sky is the page: the app's Solar system
-   fills the screen and stays, nothing scrolls, and one short view of text shows at a time. */
+   fills the screen and stays, nothing scrolls, and one short view of text shows at a time. On subpages (/app, /support,
+   /404, /privacy, /impressum) the brand header and Sternenschrift H1 stay while body copy uses the clean reading face. */
 @font-face{font-family:"Kchoal Sternenschrift";src:url(assets/st/sternenschrift.woff2) format("woff2");font-display:block}
 
 :root{
@@ -24,7 +25,7 @@
 *{box-sizing:border-box}
 html{background:var(--sky)}
 body{margin:0;background:var(--sky);color:var(--text);font:400 15px/1.75 var(--font);-webkit-font-smoothing:antialiased}
-.page:not([data-lang="de"]) [lang="de"],.page[data-lang="de"] [lang="en"]{display:none}
+.page:not([data-lang="de"]) [lang="de"]:not(.plain,.plain *),.page[data-lang="de"] [lang="en"]:not(.plain,.plain *){display:none}
 h1,h2,h3,p,figure,dl,dd,ul{margin:0}
 img{max-width:100%}
 [hidden]{display:none!important}
@@ -41,35 +42,25 @@ h1 .st,h2 .st,.doc-title .st{--h:22px}
 
 /* header */
 .top{display:flex;align-items:center;justify-content:space-between;gap:20px;min-height:64px}
-.brand{color:var(--star);font-size:1.0625rem;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;white-space:nowrap}
+.brand{color:var(--star);font-size:1.0625rem;text-decoration:none;display:inline-flex;align-items:center;min-height:44px;white-space:nowrap;transition:color .25s ease,text-shadow .25s ease}
 .ctrl{display:flex;align-items:center;gap:4px;margin-right:-10px}
-.lang{display:flex;gap:2px;margin-right:-10px}
+/* Temporarily hide EN/DE switcher while product pages stay English-only; legal pages keep German inline. */
+.lang{display:none!important;gap:2px;margin-right:-10px}
 .ctrl .lang{margin-right:0}
-.lang button{position:relative;font:inherit;min-width:44px;min-height:44px;padding:0 6px;border:0;background:none;color:var(--dim);cursor:pointer;transition:color .25s ease,text-shadow .25s ease}
+.lang button{position:relative;font:inherit;min-width:44px;min-height:44px;padding:0 6px;border:0;background:none;color:#91a6b8;cursor:pointer;transition:color .25s ease,text-shadow .25s ease}
 .lang button[aria-pressed="true"]{color:var(--star);text-shadow:0 0 12px rgba(170,228,255,.42),0 1px 8px #000}
-.lang button[aria-pressed="true"]::after{content:"";position:absolute;left:10px;right:10px;bottom:8px;height:1px;background:linear-gradient(90deg,transparent,rgba(162,232,255,.92),rgba(216,180,255,.92),transparent);box-shadow:0 0 8px rgba(155,228,255,.55)}
-/* Icon-only Sternenschrift sound toggle (assets/st/s-sound-*.svg): no visible label, 44x44 hit target. */
-.snd{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:0;background:none;cursor:pointer;opacity:.68;transition:opacity .25s ease,filter .25s ease}
+.lang button[aria-pressed="true"]::after{content:"";position:absolute;left:15px;right:15px;bottom:7px;height:1px;background:#bce6f6;box-shadow:none}
+/* Icon-only Sternenschrift sound toggle (assets/st/s-sound-*.svg): no visible label, 44x44 hit target.
+   State is already communicated by the two distinct SVGs plus subtle glow (no redundant 3rd underline). */
+.snd{position:relative;display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;padding:0;border:0;background:none;cursor:pointer;opacity:.83;transition:opacity .25s ease,filter .25s ease}
 .snd img{display:block;width:23px;height:23px;pointer-events:none}
 .snd .snd__on,.snd[aria-pressed="true"] .snd__off{display:none}
 .snd[aria-pressed="true"] .snd__on{display:block}
-.snd[aria-pressed="true"]{opacity:1;filter:drop-shadow(0 0 8px rgba(124,238,255,.55))}
-.snd[aria-pressed="true"]::after{content:"";position:absolute;left:11px;right:11px;bottom:8px;height:1px;background:linear-gradient(90deg,transparent,rgba(124,238,255,.92),rgba(216,180,255,.92),transparent);box-shadow:0 0 8px rgba(124,238,255,.55)}
+.snd[aria-pressed="true"]{opacity:1;filter:drop-shadow(0 0 5px rgba(124,238,255,.32))}
 
 /* start page: the sky is the page. The app's own Solar system fills the screen and stays there; nothing scrolls.
-   One view shows at a time: a star-written title where the app shows a focused planet's name (13 % from the top, at
-   most 80 % wide, fading over a quarter second) and a few lines of text at the foot. On a wide screen the sky takes
-   the right three quarters and the view stands in a column on the left.
-   The still lies where the first live frame will be: site.js sizes it by the bundle's own framing rule (API.md,
-   solarScale). Without scripts this measured fit stands in: the model is drawn about the centre of the canvas at a
-   uniform scale, in a slot min(1.012 w, 0.0802 w + 0.7707 h) wide for a canvas w by h, within 1 %.
-   Motion: everything that moves while the sky runs is opacity or transform on its own layer, so the browser composes
-   it without drawing the live canvas again. The sky has no mask and no blend: its soft edges are a layer on top of it.
-   It is never dimmed: a menu view's text stands on the bright sky, as on a wide screen (owner, 28.11.: the light and
-   dark switch on a phone was too much). */
-/* The sections (The app, Music mode, Hand mode, Studio) sit in the header beside the name and the language. On upright
-   screens under 880 px they are a clean second line under the top row: --hd is the room that line takes above the views.
-   Below the sky there is only the legal line and the accounts' marks. */
+   One view shows at a time: a star-written title where the app shows a focused planet's name and a few lines of text
+   at the foot. On a wide screen the sky centres at 62.5 % and the view stands in a column on the left. */
 :root{--foot:calc(62px + env(safe-area-inset-bottom,0px));--hd:38px}
 .home{position:fixed;inset:0;overflow:hidden;font-size:.9375rem}
 .sky{position:absolute;z-index:0;left:0;right:0;top:0;height:100%;overflow:hidden;container-type:size}
@@ -83,193 +74,216 @@ h1 .st,h2 .st,.doc-title .st{--h:22px}
 .home .top{position:absolute;left:0;right:0;top:0;z-index:4;padding-top:max(6px,env(safe-area-inset-top,0px));padding-left:var(--gl);padding-right:var(--gr);pointer-events:none;text-shadow:0 0 12px rgba(170,225,255,.32),0 1px 10px #000,0 0 4px #000}
 .home .top a,.home .top button{pointer-events:auto}   /* the sky keeps the finger between them */
 
-/* A view dissolves smoothly as a single veil (title, text and dark backdrop together), while stars and words keep their
-   entrance bound to .run so leaving a view never snaps unfinished animations. Nothing in the SVG text animates forever:
-   every live frame belongs to the Solar sky (measured FP6 rule). */
+/* A view dissolves smoothly as a single veil, while stars and words keep their entrance bound to .run so leaving
+   a view never snaps unfinished animations. */
 .views{position:absolute;inset:0;z-index:2;pointer-events:none}
-.views::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.80) 6%,rgba(0,0,0,.58) 16%,rgba(0,0,0,.22) 25%,transparent 33%);transition:opacity .28s ease}
-.views.is-fg-text::before{opacity:0;transition:none}
-.view{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .32s cubic-bezier(.4,0,.2,1),visibility 0s linear .32s}
+.views::before{content:none}
+.view{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .12s ease-out,visibility 0s linear .12s}
 .view.is-off{content-visibility:hidden}
-.view.is-on{opacity:1;visibility:visible;transition:opacity .42s cubic-bezier(0,0,.2,1),visibility 0s}
+.view.is-on{opacity:1;visibility:visible;transition:opacity .3s ease-out .13s,visibility 0s}
 .view__title{position:absolute;left:10%;right:10%;top:max(calc(60px + var(--hd) + 14px),calc(11% + var(--hd)));z-index:1;display:flex;justify-content:center}
-/* A tight, light dark aura behind titles keeps letters crisp if a planet passes behind them without dimming the sky. */
+/* A tight, light dark aura behind portrait titles keeps letters crisp if a planet passes behind them. */
 .view__title::before{content:"";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(115%,30rem);height:calc(100% + 36px);z-index:-1;pointer-events:none;background:radial-gradient(ellipse 54% 50% at 50% 50%,rgba(0,0,0,.56) 0%,rgba(0,0,0,.26) 52%,transparent 100%)}
 .view__title .st{--h:1.28rem;object-position:center;margin:calc(-.5*var(--h)) 0}
 /* Owner rule: the wordmark Kchoaleidoscope is one word on one line in the shipped letterforms. It only ever scales. */
 .wm{position:relative;display:block;width:min(100%,25rem,64vh)}
 .wm img{display:block;width:100%;height:auto}
-/* The word lives on as the intro's finished word does (IntroParticleView, Chef 28.11.: "zu starr"). Once the engine is
-   there, the intro itself draws it (KchoalSolar.wordmark, API.md): the gyroscope turns in the O, the stars twinkle,
-   the word floats. Its canvas lies over the still, which keeps the box and the name (alt), and fades in over 0.4 s
-   from its first frame, the same moment as the still. Until then, and without the engine, the still lives in the
-   same grammar: it floats 3 px up and down and 1 px sideways at the intro's own rates (sin(progress 18) and
-   sin(progress 13) over its 8 s), and its stars twinkle: five layers of the same stars drawn lit
-   (tools/wordmark_twinkle.py) brighten and fade, each on its own beat, within the intro's 1.4 to 4.2 s. Only
-   transform and opacity of whole layers move, which the compositor does without painting anything again; that is
-   why this, unlike the titles' twinkle, may run for as long as the word is in view. */
-.wm__still{position:relative;display:block;animation:wm-y 1.4s ease-in-out -.7s infinite alternate,wm-x 1.93s ease-in-out -.3s infinite alternate}
-.wm__still,.wm .tw{animation-play-state:paused}
-.is-on .wm__still,.is-on .wm .tw{animation-play-state:running}
+.wm__still{position:relative;display:block}
+.is-on .wm:not(.is-live) .wm__still{will-change:transform;animation:wm-y 1.4s cubic-bezier(.37,0,.63,1) -.7s infinite alternate,wm-x 1.93s cubic-bezier(.37,0,.63,1) -.3s infinite alternate}
 .wm__live{position:absolute;left:0;top:0;width:100%;height:100%;display:block;opacity:0;transition:opacity .4s linear}
 .wm.is-live .wm__live{opacity:1}
-.wm.is-live .wm__still{opacity:0;transition:opacity .4s linear}
-.wm.is-live .wm__still,.wm.is-live .tw{animation-play-state:paused}
-.wm .tw{position:absolute;left:0;top:0;opacity:0;will-change:opacity;animation:wm-tw var(--tb) ease-in-out var(--tp) infinite alternate}
+.wm.is-live .wm__still{opacity:0;transition:opacity .4s linear;animation:none}
+.wm.is-live .tw{animation:none}
+.wm .tw{position:absolute;left:0;top:0;opacity:0;will-change:opacity}
+.is-on .wm:not(.is-live) .tw{animation:wm-tw var(--tb) cubic-bezier(.37,0,.63,1) var(--tp) infinite alternate}
 .wm .tw:nth-of-type(2){--tb:.9s;--tp:-.35s}
 .wm .tw:nth-of-type(3){--tb:1.25s;--tp:-1.1s}
 .wm .tw:nth-of-type(4){--tb:1.6s;--tp:-.6s}
 .wm .tw:nth-of-type(5){--tb:1.95s;--tp:-1.7s}
 .wm .tw:nth-of-type(6){--tb:2.1s;--tp:-.2s}
-@keyframes wm-y{from{transform:translateY(-3px)}to{transform:translateY(3px)}}
+@keyframes wm-y{from{transform:translate3d(0,-3px,0)}to{transform:translate3d(0,3px,0)}}
 @keyframes wm-x{from{translate:-1px 0}to{translate:1px 0}}
 @keyframes wm-tw{to{opacity:.85}}
-/* Weightless zero-gravity hover for all other sky titles and copy, matching the floating Kchoaleidoscope wordmark.
-   Compositor-only transform on 1 layer per active view, paused whenever hidden (0 ms paint, composes cleanly with audio motion). */
-.view--sub .view__title>*{animation:hover-title 3.8s ease-in-out -.9s infinite alternate;animation-play-state:paused}
-.view__text{animation:hover-copy 4.6s ease-in-out -1.7s infinite alternate;animation-play-state:paused}
-.view.is-on.view--sub .view__title>*,.view.is-on .view__text{animation-play-state:running}
-@keyframes hover-title{from{transform:translate3d(-.7px,-2.5px,0)}to{transform:translate3d(.7px,2.5px,0)}}
-@keyframes hover-copy{from{transform:translate3d(.5px,-2px,0)}to{transform:translate3d(-.5px,2px,0)}}
+/* Calm zero-gravity title float only; readable paragraphs rest pixel-sharp with zero continuous subpixel drift. */
+.view.is-on.view--sub .view__title>*{will-change:transform;animation:hover-title 4.6s cubic-bezier(.37,0,.63,1) -.9s infinite alternate}
+.view.is-on .view__text{animation:none;will-change:auto}
+.view.is-on .view__title{will-change:transform}
+.view.is-on[data-view="music"] .lede .ln{will-change:transform}
+@keyframes hover-title{from{transform:translate3d(-.5px,-1.4px,0)}to{transform:translate3d(.5px,1.4px,0)}}
 .view--home .view__title{left:var(--gl);right:var(--gr)}   /* on a phone the name takes the whole width */
-/* Text floats cleanly with no separate backdrop box — the single continuous bottom gradient on .sky::before keeps it legible with zero seams. */
-.view__text{position:absolute;left:0;right:0;padding:18px var(--gr) 12px var(--gl);bottom:calc(var(--foot) - 4px);text-align:center;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000;background:none}
+.view__text{position:absolute;left:0;right:0;padding:18px var(--gr) 12px var(--gl);bottom:calc(var(--foot) - 4px);text-align:center;text-shadow:0 0 12px #000,0 0 4px #000,0 0 2px #000;background:none;display:flex;flex-direction:column;gap:12px}
 .view__text a{pointer-events:auto}
-.view__text p{max-width:32ch;margin-inline:auto}
-/* a column with gaps: the hidden other language takes no room (a margin between siblings would count it) */
-.view__text{display:flex;flex-direction:column;gap:12px}
-.view__text>*{width:100%}            /* a definite width: setText wraps to it (auto margins would shrink it to its content) */
+.view__text p{max-width:34ch;margin-inline:auto}
+.view__text>*{width:100%}            /* a definite width: setText wraps to it */
 .view__text>.act{margin-top:2px}
-.view__text>.small{margin-top:2px;max-width:42ch}
-.view__text>.act+.hint{margin-top:6px}
+.view__text>.small{margin-top:2px;max-width:44ch}
+.view--home .hint{margin-top:8px}
 .lede{font-size:1.04rem;line-height:1.48;color:var(--star);text-wrap:balance}
 .go{font-size:.98rem;color:var(--star);text-decoration-color:var(--quiet);white-space:nowrap}
-span.go{font-size:.94rem}                  /* warm solar champagne action: distinct step under the headline */
-.hint{color:var(--quiet);font-size:.82rem;transition:opacity .8s ease}
-.view.is-on .hint{animation:breathe 2.6s cubic-bezier(.37,0,.63,1) 2.2s 4 alternate}
+span.go{font-size:.96rem}                  /* warm solar champagne availability line */
+.hint{color:var(--quiet);font-size:.86rem;transition:opacity .75s cubic-bezier(.2,.7,.2,1)}
 html:not(.live) .hint{opacity:0;pointer-events:none}
+.still .view--home .hint{display:none}
+.still .sky img[data-fitted]{mask-image:radial-gradient(ellipse 52% 39% at 50% 48%,black 72%,transparent)}
+.still .sky img[data-planet]{mask-image:radial-gradient(circle var(--disc),#000 99%,transparent 121%)}
 .still .worlds{left:0;right:0;top:calc(13% + var(--hd) + min(100vw - var(--gl) - var(--gr),27rem)*.176 + .25rem);justify-content:center;flex-wrap:wrap;gap:0 14px;font-size:.8125rem}
 .still .home[data-mode="read"] .worlds{visibility:hidden}
-.still .worlds a[href^="#p-"]{display:none}   /* without the sky only the five worlds, as links */
+.still .worlds a[href^="#p-"]{display:none}
 .still .worlds a{position:static;width:auto;height:auto;overflow:visible;clip-path:none;min-height:44px;display:inline-flex;align-items:center;color:var(--quiet);text-decoration:none}
 .still .worlds a[aria-current]{color:var(--star);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.5em}
-@keyframes breathe{to{opacity:.68}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-/* star-written titles and effect names once site.js has laid them out live (see liven in site.js); --b is the
-   moment a name's turn comes in a world's list */
+/* star-written titles once site.js has laid them out live (liven in site.js). */
+.js .view--sub .view__title img.st:not(.set){visibility:hidden}
+.st-wait{opacity:0!important}
 svg.st{overflow:visible}
 .st .s,.st .tw{transform-box:fill-box;transform-origin:center}
-.st.run .s{animation:st-land .5s cubic-bezier(.65,0,.35,1) calc(var(--b,0s) + var(--d)) both}
-.st.run .tw{animation:st-tw var(--t) cubic-bezier(.12,0,.39,0) calc(var(--b,0s) + var(--d) + .6s + var(--p)) 2 alternate}
-.st.run .e{animation:st-edge .3s linear calc(var(--b,0s) + var(--d)) both}
-@keyframes st-land{from{opacity:.4;transform:translate(var(--fx),var(--fy)) scale(.5)}}   /* the intro: 40 % bright, half size */
-@keyframes st-tw{to{opacity:.4}}
+.st.run .s{animation:st-land .52s cubic-bezier(.22,.85,.32,1) calc(var(--b,0s) + var(--d)) backwards}
+.st.run .tw{animation:st-tw var(--t) cubic-bezier(.37,0,.63,1) calc(var(--b,0s) + var(--d) + .56s + var(--p)) 2 alternate}
+.st.run .e{animation:st-edge .34s cubic-bezier(.25,.6,.35,1) calc(var(--b,0s) + var(--d)) backwards}
+@keyframes st-land{0%{opacity:0;transform:translate(var(--fx),var(--fy)) scale(.38)}28%{opacity:.86}100%{opacity:1;transform:none}}
+@keyframes st-tw{to{opacity:.42}}
 @keyframes st-edge{from{opacity:0}}
 
-/* Sentences in star-writing (setText in site.js): the app's own drawing, a line per wrapped line of words. --L is the
-   letter height; a line's image carries half of it as room for the glow on every side. Until its stars are there the
-   plain text holds the place unseen. When a view opens, its words come in one after the other, each a picture on its
-   own layer (transform and opacity only, nothing repainted). */
+/* Sentences in star-writing (setText in site.js): crisp native-DPR word tiles with brisk, unified word cascade. */
 .js [data-st]:not(.set){visibility:hidden}
 [data-st]{display:block}
 .stx{display:block}
 .ln{display:flex;align-items:flex-start;column-gap:var(--sp);width:fit-content;max-width:100%;margin-inline:auto}
-.ln+.ln{margin-top:calc(.26*var(--L))}          /* lines stand 1.6 letter heights apart, as in the app */
+.ln+.ln{margin-top:calc(.41*var(--L))}
 .wd{display:block;flex:none;overflow:visible;margin:calc(-.5*var(--L))}
-.mark{flex:none;display:block;width:calc(.7*var(--L));height:calc(.7*var(--L));margin-top:calc(-.42*var(--L))}   /* one star at the cap line, a little larger than a letter's */
+.mark{flex:none;display:block;width:calc(.7*var(--L));height:calc(.7*var(--L));margin-top:calc(-.42*var(--L))}
 .ln>.mark:last-child{margin-left:calc(.05*var(--L) - var(--sp))}
-.ln>.mark:first-child{margin-left:calc(-.85*var(--L));margin-right:calc(.15*var(--L) - var(--sp))}   /* hangs in the margin: the note's words stand where the sentence's do */
-.stx.run .wd,.stx.run .mark{animation:st-word .52s cubic-bezier(.2,.7,.2,1) calc(var(--t,.32s) + var(--o)*var(--ws,34ms)) both}
-.small{--ws:20ms}                                     /* a note's many words come in closer together */
-.stx.run.now .wd,.stx.run.now .mark{animation-delay:calc(var(--o)*34ms)}   /* a picked effect's line: at once */
-@keyframes st-word{from{opacity:0;transform:translateY(.35em)}}
+.ln>.mark:first-child{margin-left:calc(-.85*var(--L));margin-right:calc(.15*var(--L) - var(--sp))}
+.stx.run .wd,.stx.run .mark{animation:st-word .40s cubic-bezier(.16,1,.3,1) calc(var(--t,.12s) + var(--o)*var(--ws,18ms)) backwards}
+.small{--ws:10ms}
+.stx.run.now .wd,.stx.run.now .mark{animation-delay:calc(var(--o)*18ms)}
+@keyframes st-word{from{opacity:0;transform:translate3d(0,.34em,0)}}
 a.go{text-decoration:none;display:inline-block;padding-block:14px;margin-block:-14px;transition:filter .25s ease}
-a.go .ln{padding-bottom:calc(.34*var(--L));background:linear-gradient(90deg,rgba(255,224,168,.18),rgba(255,224,168,.88),rgba(255,191,168,.18)) 50% 100%/100% 1px no-repeat}
-/* A world's effects: every name in the effect's own colour, as the globe names an effect, one after the other. */
-/* The names wrap like words and the rows are evened out (no name alone on the last row). A name is one picture, its
-   neighbours stand wider than a name's own space (CHAOS BLOOM stays one name); a tap on the names keeps the world. */
+a.go .ln{position:relative;padding-bottom:calc(.34*var(--L))}
+a.go .ln::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;background:linear-gradient(90deg,rgba(255,224,168,.18),rgba(255,224,168,.88),rgba(255,191,168,.18));transform-origin:left center}
+.stx.run .ln::after{animation:go-line .44s cubic-bezier(.16,1,.3,1) var(--t,.18s) backwards}
+@keyframes go-line{from{opacity:0;transform:scaleX(0)}}
+/* A world's effects: each name in the effect's own colour. */
 .fxs{--h:.72rem;display:block;font-size:0;line-height:0;text-align:center;text-wrap:balance;margin:calc(-.475*var(--h)) auto;pointer-events:auto}
 .fxs .st{-webkit-user-drag:none;user-select:none;display:inline-block;vertical-align:top;height:calc(2*var(--h));width:auto;max-width:none;margin:calc(-.025*var(--h)) calc(.35*var(--h))}
-.view__text .fxs{max-width:30rem;margin-top:calc(6px - .475*var(--h));margin-bottom:calc(-.15*var(--h))}   /* not 38ch: the box has no font size, so its spaces take no room */
-.fxs.run .st{animation:fx-in .48s cubic-bezier(.2,.7,.2,1) var(--b,0s) both}
-@keyframes fx-in{from{opacity:0;transform:translateY(.5em) scale(.86)}}
-.small{font-size:.78rem;line-height:1.55;color:var(--quiet)}
-.small .stx{opacity:.66}   /* notes genuinely quieter and smaller behind the view's main sentence */
-.hint .stx{opacity:.76}
+.view__text .fxs{max-width:30rem;margin-top:calc(6px - .475*var(--h));margin-bottom:calc(-.15*var(--h))}
+.fxs.run .st{animation:fx-in .40s cubic-bezier(.16,1,.3,1) var(--b,0s) backwards}
+@keyframes fx-in{from{opacity:0;transform:translate3d(0,.42em,0) scale(.9)}}
+.small{font-size:.875rem;line-height:1.55;color:var(--quiet)}
+.small .stx{opacity:.94}   /* light warning & camera note stay clearly legible over dark sky */
+.hint .stx{opacity:.86}
 
-/* the four views of text, and the five worlds for whoever cannot tap the sky (shown when reached by keyboard) */
+/* menu & keyboard world navigation */
 .menu{display:flex;justify-content:center;gap:0 clamp(14px,2.2vw,28px);flex:1;pointer-events:none}
-.menu a{position:relative;pointer-events:auto;display:inline-flex;align-items:center;min-height:44px;color:var(--quiet);text-decoration:none;white-space:nowrap;transition:color .25s ease,text-shadow .25s ease}
-/* upright screens under 800 px (phones and portrait tablets): the sections sit on a clean centered second line */
-@media (max-width:799px) and (max-aspect-ratio:5/4){
-  .home .top{flex-wrap:wrap;row-gap:2px;padding-top:max(10px,env(safe-area-inset-top,0px))}
-  .menu{order:3;flex-basis:100%;justify-content:center;gap:0 clamp(16px,4.5vw,34px);font-size:.86rem}
-  .menu a{min-height:36px;color:rgba(226,238,248,.60)}
-}
-/* narrow phones: spread the four sections evenly so German labels never wrap or touch */
-@media (max-width:500px) and (max-aspect-ratio:5/4){
-  .menu{justify-content:space-between;gap:0 8px;font-size:clamp(.72rem,3.3vw,.84rem)}
-}
-.menu a[aria-current]{color:var(--star);text-shadow:0 0 14px rgba(170,228,255,.52),0 1px 8px #000}
-.menu a[aria-current]::after{content:"";position:absolute;left:-2px;right:-2px;bottom:6px;height:1px;background:linear-gradient(90deg,transparent,rgba(162,232,255,.95),rgba(216,180,255,.95),transparent);box-shadow:0 0 8px rgba(155,228,255,.6)}
+.menu a{position:relative;pointer-events:auto;display:inline-flex;align-items:center;min-height:44px;color:#b5c8d8;text-decoration:none;white-space:nowrap;transition:color .25s ease,text-shadow .25s ease}
+.menu a[aria-current]{color:#f6fcff;text-shadow:0 1px 5px #000}
+.menu a[aria-current]::after{content:"";position:absolute;left:10%;right:10%;bottom:5px;height:1px;background:linear-gradient(90deg,transparent,#a9eaff 24%,#dbcbff 76%,transparent);box-shadow:none}
 .worlds{position:absolute;left:var(--gl);top:calc(66px + var(--hd));z-index:5;display:flex;gap:16px}
 .worlds a{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;color:var(--star)}
 .worlds a:focus-visible{position:static;width:auto;height:auto;overflow:visible;clip-path:none}
-.legal{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:4;display:flex;justify-content:center;align-items:center;gap:22px;min-height:36px;padding:0 var(--gr) 0 var(--gl);font-size:.8rem;color:var(--dim);text-shadow:0 0 12px #000,0 0 4px #000}
-.legal a{text-decoration:none;display:inline-flex;align-items:center;min-height:36px}
-/* The accounts: the platforms' marks as star figures (assets/st/s-*.svg, tools/sternenschrift/marks.kt.in), beside
-   the legal links on every page. Each link is a 36 px target around a 23 px mark. */
-.soc{display:inline-flex;align-items:center;gap:2px;opacity:.82}
-.soc a{display:inline-flex;align-items:center;justify-content:center;min-width:36px;min-height:36px}
+
+/* start page footer & social marks: >= 4.5:1 legibility on pure black */
+.legal{position:absolute;left:0;right:0;bottom:max(12px,env(safe-area-inset-bottom,0px));z-index:4;display:flex;justify-content:center;align-items:center;gap:24px;min-height:40px;padding:0 var(--gr) 0 var(--gl);font-size:.875rem;color:#9bafbf;text-shadow:0 0 12px #000,0 0 4px #000}
+.legal a{text-decoration:none;display:inline-flex;align-items:center;min-height:40px}
+.soc{display:inline-flex;align-items:center;gap:4px;opacity:.92}
+.soc a{display:inline-flex;align-items:center;justify-content:center;min-width:40px;min-height:40px}
 .soc img{display:block;width:23px;height:23px}
 .legal .soc{margin-left:8px}
-/* Narrow phones: keep legal links and social marks calmly on one compact bottom row to leave the sky spacious. */
+
+/* Portrait & square screens (aspect-ratio < 5/4): exact non-overlapping split with min-aspect-ratio:5/4 */
+@media (aspect-ratio < 5/4){
+  html.start{font-size:clamp(16px,calc(min(1.3vw,1vh) + 10.5px),21px)}
+  /* Dynamic bottom readability veil sized to each view's actual copy height (set in site.js checkScroll). */
+  .view::before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--foot) + var(--copy-height,160px) + 52px);pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,.65) 50%,rgba(0,0,0,.33) 78%,transparent);transition:opacity .28s ease}
+  .views.is-fg-text .view.is-on::before{opacity:0;transition:none}
+}
+@media (max-width:799px) and (aspect-ratio < 5/4){
+  .home .top{flex-wrap:wrap;row-gap:3px;padding-top:max(10px,env(safe-area-inset-top,0px))}
+  .menu{order:3;flex-basis:100%;justify-content:center;gap:0 clamp(16px,4.5vw,34px);font-size:.86rem}
+  .menu a{min-height:40px;color:#b6c8d6}
+}
+@media (max-width:500px) and (aspect-ratio < 5/4){
+  .menu{justify-content:space-between;gap:0 8px;font-size:clamp(.72rem,3.3vw,.84rem)}
+}
+@media (max-width:560px) and (aspect-ratio < 5/4){
+  :root{--foot:calc(60px + env(safe-area-inset-bottom,0px));--hd:42px}
+  .home .brand{font-size:clamp(.9375rem,4.2vw,1.0625rem)}
+  .view__title .st{--h:clamp(21px,5.65vw,26px)}
+  .view__text{gap:12px;padding-top:16px;padding-bottom:12px}
+  .view__text p,.view__text>.small{max-width:100%}
+  .view--home .lede,.view--sub .lede{font-size:clamp(.95rem,3.8vw,1.04rem)}
+  .home .small,.home .hint{font-size:.875rem}
+  .home span.go,.home a.go{font-size:1rem}
+  .ln+.ln{margin-top:calc(.41*var(--L))}
+}
 @media (max-width:560px){
-  :root{--foot:calc(54px + env(safe-area-inset-bottom,0px))}
-  .legal{bottom:max(8px,env(safe-area-inset-bottom,0px));gap:12px;font-size:.74rem}
-  .legal .soc{margin-left:4px;gap:0;opacity:.72}
-  .legal .soc a{min-width:30px;min-height:36px}
-  .legal .soc img{width:19px;height:19px}
+  .legal{bottom:max(8px,env(safe-area-inset-bottom,0px));gap:9px;font-size:12.5px}
+  .legal .soc{margin-left:0;gap:0;opacity:.9}
+  .legal .soc a{min-width:36px;min-height:40px}
+  .legal .soc img{width:21px;height:21px}
 }
-@media (prefers-reduced-motion:reduce){.sky canvas,.sky img,.view,.hint{transition:none!important}.view.is-on .hint,.st.run .s,.st.run .tw,.st.run .e,.wd,.mark,.fxs .st,.wm__still,.wm .tw,.view__title>*,.view__text{animation:none!important}.fx{display:none!important}}
-/* upright screens: scale gently by both width and height so square foldables do not bloat while tablets stay generous */
-@media (max-aspect-ratio:5/4){html.start{font-size:clamp(16px,calc(min(1.3vw,1vh) + 10.5px),21px)}}
-/* a small upright screen has little room under the worlds */
-@media (max-aspect-ratio:5/4) and (max-height:640px){
-  :root{--foot:calc(50px + env(safe-area-inset-bottom,0px))}
-  .legal{bottom:max(6px,env(safe-area-inset-bottom,0px))}
-  .lede{font-size:.96rem}.go{font-size:.92rem}.view__text>.act,.view__text>.small,.view__text>.act+.hint{margin-top:0}
+@media (max-width:405px) and (aspect-ratio < 5/4){
+  :root{--foot:calc(90px + env(safe-area-inset-bottom,0px))}
+  .legal{flex-wrap:wrap;row-gap:0;column-gap:16px}
+  .legal .soc{flex-basis:100%;justify-content:center}
 }
+/* small upright phones (e.g. 360x640): keep planets clear while copy stays legible */
+@media (aspect-ratio < 5/4) and (max-height:660px){
+  .view__text{gap:10px;padding-top:12px;padding-bottom:10px}
+  .view--home .lede,.view--sub .lede{font-size:.92rem}
+  .home .small,.home .hint{font-size:.82rem}
+  .home span.go,.home a.go{font-size:.94rem}
+  .view__text>.act,.view__text>.small,.view--home .hint{margin-top:2px}
+}
+/* unfolded Fold & portrait tablets (800px+ upright): cap header cleanly so brand and nav stay distinct */
+@media (min-width:800px) and (aspect-ratio < 5/4){
+  .home .top{padding-inline:max(26px,env(safe-area-inset-left,0px)) max(26px,env(safe-area-inset-right,0px));column-gap:22px;min-height:76px}
+  .home .brand{font-size:18px}
+  .home .menu{font-size:16px;gap:0 18px}
+  .home .lang{font-size:16px}
+  .view__text p,.view__text>.small{max-width:min(100%,560px)}
+  .view--home .lede{font-size:22px}
+  .view--sub .lede{font-size:20px}
+  .home .small{font-size:17px}
+  .home .hint{font-size:16px}
+  .home span.go,.home a.go{font-size:19px}
+  .view__title .st{--h:31px}
+  .ln+.ln{margin-top:calc(.44*var(--L))}
+}
+
+@media (prefers-reduced-motion:reduce){.sky canvas,.sky img,.view,.hint{transition:none!important}.js .view--sub .view__title img.st:not(.set){visibility:visible}.st.run .s,.st.run .tw,.st.run .e,.wd,.mark,.stx.run .ln::after,.fxs .st,.wm__still,.wm .tw,.view__title>*,.view__text{animation:none!important;will-change:auto!important}.fx{display:none!important}}
+
 /* running text that does not fit scrolls inside its view; only then does the text take the finger from the sky */
 .view__text{max-height:calc(100% - var(--foot) - 11.5% - var(--hd) - 4.2rem + 2.5rem);overflow-y:auto;scrollbar-width:none}
 .view__text::-webkit-scrollbar{display:none}
 .home[data-mode="read"] .view.is-on .view__text.is-scroll{pointer-events:auto}
 
+/* Wide / desktop screens (aspect-ratio >= 5/4) */
 @media (min-aspect-ratio:5/4){
   .home{--gl:max(var(--gut),env(safe-area-inset-left,0px),5vw);--gr:max(var(--gut),env(safe-area-inset-right,0px),3vw)}
-  /* The sky fills the whole screen at full brightness; a compact soft veil sits strictly behind the left text column
-     (fading out by 45 % width) so the Solar system at 62.5 % is never darkened. */
   .sky{height:100%}
   .sky::before{background:linear-gradient(to bottom,rgba(0,0,0,.56) 0%,transparent 56px),linear-gradient(to top,rgba(0,0,0,.54) 0%,transparent 48px)}
-  .views::before{background:radial-gradient(ellipse 26% 42% at 19% 50%,rgba(0,0,0,.58) 0%,rgba(0,0,0,.24) 58%,transparent 100%)}
-  .view{left:var(--gl);right:auto;top:64px;bottom:52px;width:min(520px,calc(62.5vw - 32vh - 40px - var(--gl)));display:flex;flex-direction:column;gap:22px}
+  .view{left:var(--gl);right:auto;top:64px;bottom:52px;width:min(520px,calc(62.5vw - 32vh - 40px - var(--gl)));display:flex;flex-direction:column;gap:26px}
+  .view--home{gap:6px}
+  .view--sub{gap:26px}
   .view__title{position:static;display:block;margin-top:auto}
   .view__title::before{display:none}
   .view__title .st{object-position:left center;margin-left:calc(-.5*var(--h))}
   .wm{width:100%;margin-left:-8px}
-  .view__text{position:static;text-align:left;margin-bottom:auto;max-height:none;overflow:visible;padding:0;background:none}
-  .view__text p{margin-inline:0;max-width:38ch}
-  .view__text>.small{max-width:38ch;margin-top:6px}
+  .view--home .wm{margin-left:-4.25%}
+  .view__text{position:relative;inset:auto;isolation:isolate;text-align:left;margin-bottom:auto;max-height:none;overflow:visible;padding:0;background:none;gap:16px}
+  /* Soft dark aura attached directly to .view__text so title overlap never removes text legibility. */
+  .view__text::before{content:"";position:absolute;z-index:-1;inset:-72px -90px;pointer-events:none;background:radial-gradient(ellipse 55% 52% at 45% 50%,rgba(0,0,0,.68) 0%,rgba(0,0,0,.46) 52%,transparent 100%)}
+  .views.is-fg-text .view.is-on .view__text::before{opacity:0}
+  .view__text p,.view__text>.small{margin-inline:0;max-width:100%}
+  .view__text>.act,.view__text>.small{margin-top:2px}
+  .view--home .hint{margin-top:8px}
   .ln{margin-inline:0}
   .fxs,.view__text .fxs{text-align:left;margin-inline:calc(-.85*var(--h)) 0}
   .legal{left:var(--gl);right:auto;bottom:12px;justify-content:flex-start;padding:0}
-  .small{font-size:1.15rem}
-  .small .stx{opacity:.82}
-  .hint{font-size:1.05rem}
-  /* without the sky the five worlds stand at the foot of the still, clear of the text column; a menu view hides them */
   .still .worlds{left:25%;top:auto;bottom:52px}
 }
-/* from 800 px upright (unfolded Fold / tablets), and on any wide screen, the header is one dead-centered grid line */
+/* single-row dead-centered header on wide screens & 800px+ upright */
 @media (min-width:800px),(min-aspect-ratio:5/4){
   :root{--hd:0px}
   .home .top{display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;column-gap:20px}
@@ -281,78 +295,184 @@ a.go .ln{padding-bottom:calc(.34*var(--L));background:linear-gradient(90deg,rgba
   .home .top{column-gap:12px}
   .home .menu{gap:0 clamp(10px,1.8vw,18px);font-size:.84rem}
 }
-/* a low wide screen (a phone held sideways): a view taller than the screen scrolls, so there it takes the finger */
+@media (min-width:960px) and (min-aspect-ratio:5/4){
+  .home{font-size:1rem}
+  .view--home .lede{font-size:clamp(21px,1.72vw,30px)}
+  .view--sub .lede{font-size:clamp(19.5px,1.60vw,28px)}
+  .view__title .st{--h:clamp(30px,2.5vw,46px)}
+  .home span.go{font-size:clamp(18px,1.39vw,23px)}
+  .home a.go{font-size:clamp(17px,1.32vw,22px)}
+  .home .small{font-size:clamp(16px,1.25vw,20px)}
+  .home .hint{font-size:clamp(15px,1.11vw,18px)}
+  .fxs{--h:.95rem}
+  .view{top:76px}
+  .ln+.ln{margin-top:calc(.44*var(--L))}
+}
+/* large desktop monitors */
+@media (min-width:1600px) and (min-height:900px) and (min-aspect-ratio:5/4){
+  .view{width:min(600px,calc(62.5vw - 32vh - 40px - var(--gl)))}
+}
+@media (min-width:1920px) and (min-height:1080px) and (min-aspect-ratio:5/4){
+  .home .top{min-height:84px;font-size:1.125rem}
+  .home .brand{font-size:1.2rem}
+  .legal{font-size:.96rem;gap:28px}
+  .soc img{width:25px;height:25px}
+}
+/* low wide screens (landscape phone, e.g. 844x390): compact header/footer & safe top-aligned scroll so nothing collides */
 @media (min-aspect-ratio:5/4) and (max-height:520px){
-  .view{overflow-y:auto;scrollbar-width:none;margin-left:-16px;padding-inline:16px;width:calc(min(520px,calc(62.5vw - 32vh - 40px - var(--gl))) + 32px);gap:14px}
+  .home .top{min-height:46px;padding-top:2px}
+  .home .brand,.home .menu a,.home .lang button,.home .snd{min-height:36px}
+  .home .brand{font-size:.9rem}
+  .home .menu{font-size:.78rem;gap:0 12px}
+  .home .lang{font-size:.82rem}
+  .legal{bottom:4px;min-height:30px;font-size:12px;gap:14px}
+  .legal a{min-height:30px}
+  .legal .soc a{min-width:30px;min-height:30px}
+  .legal .soc img{width:18px;height:18px}
+  .view{top:50px;bottom:38px;overflow-y:auto;scrollbar-width:none;margin-left:-16px;padding:4px 16px 8px;width:calc(min(500px,calc(62.5vw - 26vh - 20px - var(--gl))) + 32px);gap:10px}
   .view::-webkit-scrollbar{display:none}
+  .view__title{margin-top:0}
+  .view__text{gap:10px;margin-bottom:0}
+  .view__text::before{inset:-32px -44px}
+  .view--home .lede,.view--sub .lede{font-size:clamp(14px,3.7vh,17px)}
+  .home .small,.home .hint{font-size:clamp(12.5px,3.2vh,14.5px)}
+  .home span.go,.home a.go{font-size:clamp(13.5px,3.5vh,16px)}
+  .view__title .st{--h:clamp(18px,5.2vh,24px)}
   .view.is-on{pointer-events:auto}
   .go{white-space:normal}
   .still .worlds{bottom:4px}
 }
 
-/* facts: label above value */
-.facts{display:grid;gap:20px}
-.facts dt{color:var(--quiet)}
-.facts dd{color:var(--text);max-width:52ch}
+/* ==========================================================================
+   Subpages (/app, /support, /404, /privacy, /impressum):
+   Centered reading column in clean sans-serif inside the same OLED cosmos,
+   paired with the authentic Sternenschrift header and large starlight H1.
+   ========================================================================== */
+html:not(.start){
+  --gut:clamp(22px,5vw,48px);
+  --paper:#d3e0e9;
+  --quiet:#a7b9c9;
+  --rule:rgba(165,201,228,.16);
+  --link:#9de3fa;
+  --measure:min(46rem,800px);
+}
+html:not(.start) body{
+  position:relative;
+  isolation:isolate;
+  display:flex;
+  flex-direction:column;
+  min-height:100svh;
+  background:#000;
+}
+/* Pure-CSS top starfield & distant nebula atmosphere — zero extra WebGL, fades cleanly into true OLED black. */
+html:not(.start) body::before{
+  content:"";
+  position:absolute;
+  z-index:-1;
+  pointer-events:none;
+  inset:0 0 auto;
+  height:min(1050px,125svh);
+  background:
+    radial-gradient(circle at 8% 18%,#bedbff99 0 .65px,transparent 1.5px),
+    radial-gradient(circle at 16% 34%,#aecaff77 0 .6px,transparent 1.4px),
+    radial-gradient(circle at 24% 9%,#edecff88 0 .55px,transparent 1.4px),
+    radial-gradient(circle at 33% 24%,#aaeeff55 0 .5px,transparent 1.3px),
+    radial-gradient(circle at 62% 7%,#fff4dc88 0 .65px,transparent 1.5px),
+    radial-gradient(circle at 76% 21%,#bbeaff99 0 .8px,transparent 1.6px),
+    radial-gradient(circle at 84% 38%,#c3b6ff77 0 .6px,transparent 1.5px),
+    radial-gradient(circle at 92% 14%,#f2e7ff88 0 .65px,transparent 1.5px),
+    radial-gradient(circle at 95% 61%,#a1ccff55 0 .55px,transparent 1.4px),
+    radial-gradient(circle at 11% 66%,#bfddff66 0 .6px,transparent 1.5px),
+    radial-gradient(ellipse 32% 38% at 3% 29%,rgba(40,65,110,.16),transparent 86%),
+    radial-gradient(ellipse 26% 32% at 96% 14%,rgba(74,41,98,.13),transparent 88%),
+    radial-gradient(ellipse 21% 23% at 78% 6%,rgba(25,82,99,.07),transparent 90%);
+}
+html:not(.start) .wrap{width:100%}
+html:not(.start) .top,html:not(.start) footer .f{max-width:calc(64rem + var(--gl) + var(--gr))}
+html:not(.start) .top{min-height:76px;padding-top:max(4px,env(safe-area-inset-top,0px))}
+html:not(.start) body>footer,.page:not(.home)>footer{margin-top:auto}
+.page:not(.home){display:flex;flex-direction:column;min-height:100svh;flex:1}
 
-footer{padding-block:36px 44px;color:var(--quiet);font-size:.9rem}
-footer .f{display:flex;flex-wrap:wrap;gap:10px 28px;align-items:center;justify-content:space-between}
-footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px}
+.doc,.doc.plain{
+  max-width:calc(var(--measure) + var(--gl) + var(--gr));
+  padding-block:clamp(42px,7vh,88px) clamp(56px,8vh,96px);
+  font:400 clamp(1rem,1.18vw,1.125rem)/1.72 var(--plain);
+  color:var(--paper);
+  overflow-wrap:anywhere;
+}
+.doc:not(.plain)>h1,.doc>.doc-title{display:flex;align-items:center;margin:0 0 clamp(30px,4vw,44px)}
+.doc h1 .st,.doc .doc-title .st{--h:clamp(30px,3.06vw,48px)}
+.doc p,.doc.plain p,.doc.plain ul,.doc.plain dl,.doc .facts dd{max-width:none}
+.doc p{margin-top:12px}
+.doc .doc-lead{margin-top:0;color:#e7f2f8;font-size:clamp(1.0625rem,1.4vw,1.3125rem);line-height:1.62;text-wrap:pretty}
+.doc .doc-note{color:var(--quiet);font-size:.94em}
+.doc h2,.doc.plain h2{margin-top:clamp(40px,5vw,60px);font:600 clamp(1.3125rem,1.75vw,1.5rem)/1.3 var(--plain);letter-spacing:-.015em;color:#f0f8ff;text-wrap:balance}
+.doc h3,.doc.plain h3{margin-top:30px;font:600 clamp(1.0625rem,1.3vw,1.125rem)/1.4 var(--plain);color:#edf6fc;text-wrap:pretty}
+.doc b,.doc strong{font-weight:600;color:#eef7ff}
+.doc a,.doc.plain a{color:var(--link);text-decoration-color:rgba(157,227,250,.55);text-underline-offset:.22em}
+.doc .doc-next{margin-top:32px;color:var(--quiet)}
 
-/* Support, Impressum, Privacy: the same sky and header. Help text is star-written. Legal text and addresses are set
-   plain: the app's alphabet has no @, § or quotation marks, and a legal notice has to be exact. */
-.doc{padding-block:28px 56px}
-.doc h1,.doc-title{margin-bottom:34px}
-.doc h2{margin-top:44px;font-size:1.15rem;font-weight:400;color:var(--star)}
-.doc h3{margin-top:28px;font-size:1rem;font-weight:400;color:var(--star)}
-.doc p{margin-top:10px;max-width:56ch}
+/* /app facts directory */
+.doc .facts{display:block;margin-top:clamp(32px,4vw,48px);border-bottom:1px solid var(--rule)}
+.facts>div{display:grid;grid-template-columns:minmax(0,11.5rem) minmax(0,1fr);column-gap:32px;align-items:baseline;padding-block:23px;border-top:1px solid var(--rule)}
+.doc .facts dt{color:#b6d3e4;font:600 .9em/1.5 var(--plain)}
+.doc .facts dd{margin:0;color:var(--paper);line-height:1.68}
+.doc .facts .availability dd{color:#ffe0b6}
+
+/* /support FAQ */
+.doc--support h2{margin-bottom:22px}
+.doc--support h3{margin-top:26px;padding-top:25px;border-top:1px solid var(--rule)}
+.doc--support h2+h3{margin-top:0}
+.doc--support h3+p{margin-top:9px}
+.doc--support a[href^="mailto:"]{color:#a8e8ff;font-weight:500}
+
+/* /404 centered celestial page */
+.doc--404{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;padding-block:56px 12svh}
+.doc--404>h1{justify-content:center}
+.doc--404 h1 .st{object-position:center;margin-inline:0}
+.doc--404 p{text-wrap:balance}
+
+/* /privacy and /impressum legal documents */
 .plain{font-family:var(--plain);letter-spacing:0}
-.doc.plain{font:400 1rem/1.65 var(--plain)}
-.doc.plain h1:not(.doc-title){font-size:1.5rem;line-height:1.25;font-weight:600;color:var(--star);margin:0 0 12px}
-.doc.plain h2{font-size:1.25rem;line-height:1.3;font-weight:600}
-.doc.plain h3{font-size:1.05rem;line-height:1.35;font-weight:600}
-.doc.plain p,.doc.plain ul,.doc.plain dl{max-width:70ch}
-.doc.plain ul{margin-top:10px;padding-left:22px}
-.doc.plain a{color:var(--accent);text-underline-offset:3px;text-decoration-color:currentColor}
-.doc.plain b,.doc.plain strong{font-weight:600}
-.doc.plain hr{border:0;border-top:1px solid var(--line);margin:40px 0}
-.doc.plain dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:10px 24px}
-.doc.plain dt{color:var(--quiet)}
-.doc.plain code{font-size:.92em}
+.doc.plain h1:not(.doc-title){margin:26px 0 16px;font:600 clamp(1.35rem,1.8vw,1.65rem)/1.3 var(--plain);color:var(--star)}
+.doc.plain ul{margin-top:12px;padding-left:22px}
+.doc.plain li+li{margin-top:6px}
+.doc.plain hr{border:0;border-top:1px solid var(--rule);margin:40px 0}
+.doc.plain dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:16px 28px;margin-top:32px}
+.doc.plain dt{color:#b6d3e4;font-weight:600}
+.doc.plain dt small{display:block;font-weight:400;font-size:.82em;color:var(--quiet)}
+.doc.plain code{font-size:.92em;overflow-wrap:anywhere}
 .doc.plain .mute{color:var(--quiet)}
-@media (max-width:560px){.doc.plain dl{grid-template-columns:minmax(0,1fr);gap:2px}.doc.plain dd{margin-bottom:12px}}
+.doc.plain [id]{scroll-margin-top:32px}
 
-@media (min-width:960px){
-  body{font-size:16px}
-  .top{min-height:76px}
-  .doc{padding-block:40px 72px}
+/* subpage footer */
+footer{padding-block:0 40px;color:#9bafbf;font:400 14px/1.5 var(--plain)}
+footer .f{display:flex;flex-wrap:wrap;gap:12px 28px;align-items:center;justify-content:space-between;padding-top:26px;border-top:1px solid var(--rule)}
+footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 24px}
+footer nav a{text-decoration:none;min-height:36px;display:inline-flex;align-items:center}
+
+@media (max-width:700px){
+  .facts>div{grid-template-columns:minmax(0,1fr);row-gap:6px;padding-block:19px}
 }
-@media (min-width:960px) and (max-aspect-ratio:5/4){
-  .home .top{min-height:64px}
+@media (max-width:600px){
+  html:not(.start) body::before{height:640px;opacity:.7}
 }
-@media (min-width:960px) and (min-aspect-ratio:5/4){
-  .home{font-size:1rem}
-  .lede{font-size:clamp(1.3rem,1.9vw,2rem)}   /* the text column narrows with the window; so does the sentence */
-  .go{font-size:1.12rem}
-  span.go{font-size:1.02rem}
-  .view__title .st{--h:2.1rem}
-  .fxs{--h:.95rem}
-  .view{top:76px}
+@media (max-width:560px){
+  html:not(.start) .top{min-height:64px}
+  .doc,.doc.plain{padding-block:36px 56px;line-height:1.68}
+  .doc h1 .st,.doc .doc-title .st{--h:clamp(28px,7.8vw,34px)}
+  .doc.plain dl{grid-template-columns:minmax(0,1fr);gap:4px}
+  .doc.plain dd{margin-bottom:14px}
+  footer .f{justify-content:center;text-align:center;gap:12px}
+  footer nav{justify-content:center;gap:6px 16px}
 }
-/* a large screen: everything one step larger */
-@media (min-width:1600px) and (min-height:900px){
-  html{font-size:112.5%}
-  body{font-size:1rem}
-  h1 .st,h2 .st,.doc-title .st{--h:26px}
-  .view__title .st{--h:2.1rem}
-  .view{width:min(600px,calc(62.5vw - 32vh - 40px - var(--gl)))}
-}
+
 /* hover only where there is a pointer that hovers: on a phone a tapped link would stay lit */
 @media (hover:hover){
   a:hover{text-decoration-color:var(--star)}
-  a.go:hover .ln{background-image:linear-gradient(90deg,rgba(255,224,168,.35),#fff,rgba(255,191,168,.35))}
+  a.go:hover .ln::after{background:linear-gradient(90deg,rgba(255,224,168,.35),#fff,rgba(255,191,168,.35))}
   a.go:hover{filter:drop-shadow(0 0 8px rgba(255,224,168,.4))}
-  .menu a:hover,.legal a:hover,.lang button:hover{color:var(--star);text-shadow:0 0 12px rgba(170,228,255,.45),0 1px 8px #000}
+  .brand:hover,.menu a:hover,.legal a:hover,.lang button:hover,footer nav a:hover{color:var(--star);text-shadow:0 0 12px rgba(170,228,255,.45),0 1px 8px #000}
   .snd:hover{opacity:1;filter:drop-shadow(0 0 8px rgba(170,228,255,.45))}
   .soc:hover{opacity:1}
 }
@@ -361,6 +481,487 @@ footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:6px 26px}
   body{cursor:url(assets/st/cur-default.svg) 16 16,default}
   a,button,[role="button"]{cursor:url(assets/st/cur-pointer.svg) 16 16,pointer}
   .live .sky canvas{cursor:url(assets/st/cur-default.svg) 16 16,grab}
+  .live .sky.is-hover-body canvas{cursor:url(assets/st/cur-pointer.svg) 16 16,pointer}
   .live .sky canvas:active{cursor:url(assets/st/cur-drag.svg) 16 16,grabbing}
 }
 .view:focus{outline:none}   /* a view takes focus when a link opens it; the ring belongs to links and buttons */
+
+/* Lab and My Sun occupy the same sky. The paused Solar canvas stays mounted
+   behind a quiet sky, ready for the trip back. */
+.home:is([data-at="lab"],[data-at="my-sun"]) .sky{opacity:0;pointer-events:none}
+.home:is([data-at="lab"],[data-at="my-sun"]) .fx,.home:is([data-at="lab"],[data-at="my-sun"]):not(.zoom-in) .sky canvas{visibility:hidden}
+.view__text .act:has(a.go){min-height:36px;display:flex;align-items:center;justify-content:center}
+.view__text .act:has(a.go) a{margin-block:0;min-height:40px;padding-block:10px;display:inline-flex;align-items:center}
+.view__text .act:has(a.go)+.act:has(a.go){margin-top:-10px}
+.view--home .view__text>.act:has(#play){margin-top:5px}
+.view--home .hint{margin-top:2px}
+.view--home .view__text{gap:10px}
+.feature{inset:calc(68px + var(--hd)) 0 var(--foot);width:auto;display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(232px,1fr) auto;gap:12px;align-items:center;overflow:auto;overscroll-behavior:contain;padding:16px var(--gr) 8px var(--gl);margin:0;scrollbar-width:thin}
+.feature.is-on{pointer-events:auto}
+.feature::before,.feature .view__text::before,.feature .view__title::before{display:none}
+.feature .view__title,.feature .view__text{position:static;inset:auto;margin:0;padding:0;max-height:none;overflow:visible}
+.feature .view__text{gap:12px}
+.feature .view__text p{max-width:min(100%,36rem)}
+.feature .view__text .small{max-width:min(100%,32rem)}
+.feature .view__title{padding-inline:48px}
+.feature-close,.bench button{border:0;cursor:pointer;background:none;color:#c7e4f4;font:inherit;min-height:44px}
+.feature-close{display:grid;place-items:center;position:absolute;right:var(--gr);top:4px;width:44px;z-index:2}
+.feature-close:hover,.bench button:hover,.bench button:focus-visible{color:white}
+.bench{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:10px;height:100%;width:100%;max-width:900px;justify-self:center;min-width:0;align-items:center}
+.bench figcaption{text-align:center;color:#b8ccd9;font:400 clamp(13px,1vw,16px)/1.4 var(--plain);text-wrap:balance}
+/* Keep the drawing plane outside the animated, scrollable drawer geometry.
+   Only interactive controls intercept the start of a stroke. */
+#lab.is-on,.home[data-at="lab"] .legal{pointer-events:none}
+#lab.is-on :is(#brush,button,input,a,.wheel),.home[data-at="lab"] .legal a{pointer-events:auto}
+#brush{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:crosshair;user-select:none}
+#lab .drawer{grid-row:2;filter:drop-shadow(0 1px 3px #000)}
+#lab .view__title,#lab .feature-close{filter:drop-shadow(0 1px 4px #000)}
+.wheels{display:flex;justify-content:center;align-items:stretch;width:min(100%,34rem);margin-inline:auto}
+.wheels button{position:relative;flex:1;padding:2px 3px;color:#b1c6d6;font-family:var(--plain);font-size:clamp(.75rem,1vw,.875rem);line-height:1.55}
+.wheels button+button{border-left:1px solid #afdfff30}
+@media (prefers-reduced-motion:no-preference){
+  .feature.is-on .bench{animation:iris .68s cubic-bezier(.16,1,.3,1) both}
+  @keyframes iris{from{opacity:0;clip-path:circle(3% at 50% 50%)}to{opacity:1;clip-path:circle(80% at 50% 50%)}}
+}
+@media (min-aspect-ratio:5/4){
+  .view__text .act:has(a.go){justify-content:start}
+  .feature{grid-template-columns:minmax(0,38%) minmax(0,1fr);grid-template-rows:1fr 1fr;gap:25px clamp(22px,4vw,82px);padding-block:26px}
+  .feature .view__title{align-self:end;padding:0}
+  .feature .view__text{align-self:start;gap:18px}
+  .feature .bench{grid-area:1/2/3/3;height:min(100%,74vh);min-height:235px;gap:16px}
+  .feature .view__text,.feature .view__title{width:min(100%,510px);justify-self:end}
+}
+@media (min-aspect-ratio:5/4) and (max-height:680px){
+  .feature{grid-template-rows:auto auto;align-content:safe center;gap:16px 22px;padding-block:20px}
+  .feature .view__text{gap:10px}
+  .feature .bench{position:sticky;top:10px;align-self:start;height:calc(100vh - 135px);gap:5px}
+  .feature-close{top:-3px;right:4px}
+}
+@media (aspect-ratio < 5/4){
+  .feature .view__text{justify-self:center;max-width:38rem}
+  .feature .view__text .act:has(a.go)+.act:has(a.go){margin-top:-12px}
+  .feature .view__text .act:has(a.go){margin:0}
+  .feature .view__text .act:has(a.go) a{padding:9px 0}
+  .feature .view__text>.small{margin-top:0}
+}
+@media (max-width:500px){
+  .feature{gap:8px;top:calc(64px + var(--hd));padding-top:12px}
+  .feature .bench{gap:4px}
+  .feature .view__text{gap:9px}
+  .feature .view__text .act:has(a.go)+.act:has(a.go){margin-top:-9px}
+  .feature .lede{font-size:.94rem}
+  .feature .small{font-size:.82rem}
+  .feature .go{font-size:.94rem}
+}
+@media (max-height:720px) and (aspect-ratio < 5/4){
+  .home:is([data-at="lab"],[data-at="my-sun"]) .legal{display:none}
+  .feature{bottom:env(safe-area-inset-bottom,0px);grid-template-rows:auto minmax(210px,1fr) auto}
+}
+@media (max-width:799px) and (min-aspect-ratio:5/4){
+  .view--home .view__text{gap:6px}
+}
+
+.versions{scroll-margin-block-start:1.75rem}
+.editions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(22px,3vw,48px);margin:24px 0}
+.doc .editions h3{margin:0;color:#95efd2;font:400 1.1em/1.5 var(--font)}
+.doc .editions section+section h3{color:#ffdc9d}
+.editions section{border-top:1px solid var(--rule);padding-top:20px}
+.editions p{text-wrap:pretty}
+.brush-story{display:grid;align-items:center;grid-template-columns:1.1fr 1fr;gap:12px;margin-top:3rem;padding-top:2rem;border-top:1px solid var(--rule)}
+.doc .brush-story h2{margin:8px 0 24px}
+.brush-story img:not(.st){width:100%;height:auto;max-height:min(65vh,490px);object-fit:contain;display:block}
+.brush-story video{display:block;width:100%;height:auto;max-width:400px;justify-self:center}
+.feature .album{gap:0;grid-template-rows:minmax(0,1fr) 44px auto}
+.album figcaption{min-height:2.8em;max-width:34rem;justify-self:center}
+.frames{display:flex;align-items:center;justify-content:center;gap:min(2vw,24px);width:100%;height:100%;min-height:0;container-type:size}
+.frames>button{padding:0;width:44px;display:grid;place-items:center}
+.orbit-stage{position:relative;height:100%;aspect-ratio:1116/2484;max-width:calc(100% - 88px - min(4vw,48px))}
+@supports (height:1cqh){
+  .orbit-stage{height:auto;width:min(100cqh * 1116 / 2484,100% - 88px - min(4vw,48px))}
+}
+.bench .captures{position:absolute;inset:0;padding:0;min-height:0;width:100%;height:100%;cursor:zoom-in;touch-action:pan-y pinch-zoom}
+.captures img{pointer-events:none;display:block;width:100%;height:100%;object-fit:contain}
+.album .wheels{width:min(100%,20rem)}
+.captures .zoom-mark{position:absolute;right:4px;top:4px;width:22px;height:22px;filter:drop-shadow(0 1px 3px #000);color:#bfdeeb}
+.album .wheels button{border:0;display:grid;place-items:center;padding:0}
+.album .wheels button::after{content:"";width:6px;aspect-ratio:1;border-radius:50%;background:currentColor;opacity:.5}
+.album .wheels button[aria-pressed="true"]::after{opacity:1;color:#ffe2ae;width:10px}
+.shot-zoom{padding:0;border:0;background:#000;color:white;max-width:100%;max-height:100%;cursor:zoom-out;touch-action:pan-y pinch-zoom}
+.shot-zoom::backdrop{background:#000e}
+.shot-zoom img{display:block;width:min(100vw,100dvh * 1116 / 2484);height:auto}
+.shot-zoom .zoom-close{position:absolute;top:0;right:0;width:44px;display:grid;place-items:center;background:#000a;border-radius:50%}
+.brush-home{position:absolute;transform:translate(-50%,-50%);width:27%;min-width:44px;aspect-ratio:1;border-radius:50%}
+.brush-home canvas{display:block;width:100%;height:auto;filter:drop-shadow(0 0 4px #fff7)}
+.brush-home:is(:focus-visible,:hover) canvas{filter:brightness(1.7)}
+@media (prefers-reduced-motion:no-preference){
+  .feature.is-on .brush-home canvas{animation:land 1.1s .18s cubic-bezier(.16,1,.3,1) both}
+  @keyframes land{from{opacity:0;transform:scale(2.4) rotate(-65deg)}to{opacity:1;transform:none}}
+}
+@media (min-aspect-ratio:5/4) and (max-height:680px){
+  .feature .album{height:max(250px,100vh - 135px)}
+}
+@media (min-aspect-ratio:5/4) and (min-height:681px){
+  .feature{grid-template-rows:auto auto;align-content:safe center}
+  .feature .bench{height:min(68vh,750px)}
+  .feature .album{height:min(78vh,100vh - 186px,860px)}
+}
+@media (aspect-ratio < 5/4){
+  #my-sun{grid-template-rows:auto minmax(312px,1fr) auto}
+}
+@media (aspect-ratio < 5/4) and (max-height:920px){
+  .home[data-at="my-sun"] .legal,.home #my-sun .view__text>.small{display:none}
+  #my-sun{bottom:env(safe-area-inset-bottom,0px)}
+}
+@media (max-width:640px){
+  .editions,.brush-story{grid-template-columns:1fr}
+  .brush-story img:not(.st){max-height:min(56svh,420px)}
+}
+
+/* The entire solar tour uses the app's letterforms. Keep the system reading face on document pages. */
+.home{--plain:var(--font)}
+.home :is(.hint,.small,.detail,.availability,.bench figcaption,.legal,.wheels button){
+  font-synthesis:none;
+  -webkit-text-stroke:.12px currentColor;
+}
+.home .bench figcaption{font-size:clamp(13px,1.08vw,16px)}
+.home .legal{color:#b4cad8;letter-spacing:0}
+.home .legal a{white-space:nowrap}
+@media(min-width:406px) and (max-width:500px){
+ .home .legal{gap:7px;font-size:12px}
+ .home .legal .soc{margin-left:0;gap:0}
+ .home .legal .soc a{min-width:32px}
+}
+@media(max-width:360px) {
+ .home .legal{column-gap:12px;font-size:12px}
+ .home .view__text>.hint{letter-spacing:0}
+}
+/* Keep actions and effect examples legible in front of every orbit. */
+.view__text.in-sky > .lede{opacity:0}
+.view__text .fxs:has(.fx-more){display:flex;align-items:center;justify-content:center;gap:clamp(7px,2.4vw,16px);width:fit-content;max-width:100%;margin-inline:auto}
+.view__text .fxs:has(.fx-more) .st{min-width:0;height:auto;max-height:calc(2 * var(--h));margin:0;object-fit:contain}
+.fx-more{color:#c1d5e7;font:400 clamp(13px,1.05vw,16px)/1.4 var(--font);white-space:nowrap}
+@media(min-aspect-ratio:5/4){.view__text .fxs:has(.fx-more){margin-left:0}}
+.home .view__text:has(.detail),.home #hand .view__text{gap:16px}
+.home .view__text :is(.detail,.small,.hint,.availability,.availability span){font:400 clamp(14px,1.14vw,17px)/1.44 var(--plain);letter-spacing:.005em;color:#c5d6e5;text-wrap:balance;max-width:37ch}
+.home .view__text .detail{font-size:clamp(15px,1.25vw,19px);color:#e0eafa}
+.home .view__text .availability,.home .view__text .availability span{color:#c3d0de;letter-spacing:.03em;font-size:clamp(13px,1vw,16px);margin-top:0}
+.home .view__text .hint{color:#b4cad8;margin:0 auto 2px;font-size:clamp(13px,1.04vw,16px)}
+.home.turned .hint{visibility:hidden}
+.home .view__text :is(.detail,.small,.availability,.act,.hint){position:relative;text-shadow:0 1px 5px #000,0 1px 13px #000,0 1px 4px #000}
+.home #app .small{max-width:43ch;color:#dbdee6}
+.home .view__text a.go{filter:drop-shadow(0 1px 3px #000);font-size:clamp(17px,1.5vw,21px)}
+.home .view__text a.go:hover{filter:brightness(1.16)}
+.home .view__text a.go .ln::after{left:0;right:0;background:linear-gradient(90deg,transparent,#ffc58b 38%,#ffecd3 50%,#ffc58b 62%,transparent)}
+.home .view__text a.go .ln::before{content:"";position:absolute;bottom:-2px;left:calc(50% - 2px);width:5px;height:5px;transform:rotate(45deg);background:#ffdfaa;box-shadow:0 0 7px #ffae50}
+.home :is(#home,#hand,#music,#app,#studio) .lede{font-size:clamp(22px,6.1vw,27px);margin-bottom:3px}
+.home .view__title .st{--h:clamp(24px,6.4vw,36px)}
+.home .menu a:not([aria-current]){color:#a6baca}
+.home .feature .view__text>.small{font-size:14px;max-width:37ch}
+.home .feature .view__text .act:has(a.go){margin-top:0}
+.home .worlds a{font-family:var(--plain)}
+@media (aspect-ratio < 5/4){
+ .home .view:not(.feature)::before{background:linear-gradient(to top,#000b,rgba(0,0,0,.5) 52%,transparent)}
+ .home .view__text{padding-bottom:clamp(12px,3vh,32px)}
+ .home .view:not(.feature) .view__text{gap:12px}
+ .home .view__text>.act:has(#play){margin:0 auto}
+ .home .view__text>.hint{order:-1;position:absolute;bottom:calc(100% + min(32vh,68vw));left:0;right:0}
+ .home :is(#hand,#studio,#music) .view__text{padding-bottom:clamp(20px,7vh,65px)}
+ .home .feature .view__text{padding-bottom:2px}
+ .home .feature .view__title .st{--h:24px}
+}
+@media (aspect-ratio < 5/4) and (max-height:730px){
+ .home .view__text>.hint{order:initial;position:static;display:none}
+ .home .view:not(.feature) .view__text{gap:8px;padding-bottom:8px}
+ .home :is(#home,#hand,#music,#app,#studio) .lede{font-size:clamp(18px,5.6vw,22px)}
+ .home .view__text a.go{font-size:16px}
+ .home .view__text .small{font-size:13px}
+}
+@media (min-aspect-ratio:5/4){
+ .home .view__title .st{--h:clamp(30px,2.85vw,51px)}
+ .home :is(#home,#hand,#music,#app,#studio) .lede{font-size:clamp(23px,2.1vw,36px)}
+ .home .view__text .hint{margin:0}
+ .home .view--home .view__text{gap:18px}
+ .home .view--home{gap:22px}
+ .home .feature .view__text>.small{font-size:17px}
+}
+@media (min-aspect-ratio:5/4) and (max-height:560px){
+ .home .view__title .st{--h:21px}
+ .home :is(#home,#hand,#music,#app,#studio) .lede{font-size:19px}
+ .home .view:not(.feature),.home .view:not(.feature) .view__text{gap:8px}
+ .home .view__text :is(.detail,.small,.hint,.availability,.availability span){font-size:13px}
+ .home .view__text a.go{font-size:15px}
+}
+html:not(.start) body::before{background:url(assets/solar-bleed-band-900x900-2x.webp) no-repeat center 41% / cover;height:clamp(260px,43vh,490px);opacity:.39;mask-image:linear-gradient(#0006,#000 47%,transparent)}
+html:not(.start) body:has(.doc.plain)::before{opacity:.26}
+html:not(.start) body:has(.doc--404)::before{height:100%;opacity:.73}
+html:not(.start) .top{flex-wrap:wrap;row-gap:2px}
+.chapter-nav{display:flex;flex:1;justify-content:center;align-items:center;gap:clamp(12px,2.6vw,40px);order:1}
+.chapter-nav a{min-height:44px;display:flex;align-items:center;color:#c5d4e1;text-decoration:none}
+.page:not(.home) .lang{order:2}
+@media (min-width:960px){
+ html:not(.start) .top{max-width:none;display:grid;grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr);align-items:center;column-gap:20px;padding-left:max(var(--gut),env(safe-area-inset-left,0px),5vw);padding-right:max(var(--gut),env(safe-area-inset-right,0px),3vw)}
+ .page:not(.home) .top .brand{grid-column:1;justify-self:start}
+ .page:not(.home) .top .chapter-nav{grid-column:2;justify-self:center;flex:none;order:0}
+ .page:not(.home) .top .lang{grid-column:3;justify-self:end;order:0}
+}
+.doc{--measure:min(46rem,800px)}
+.doc.plain{--measure:40rem}
+.doc .editions h3{font-size:1.26em}
+.doc .editions strong{color:#beebde;font-weight:500}
+.doc .editions section+section strong{color:#ffe0b6}
+.doc--support details{border-top:1px solid var(--rule)}
+.doc--support details:last-child{border-bottom:1px solid var(--rule)}
+.doc--support summary{padding:1em 24px 1em 0;cursor:pointer;list-style:none;position:relative;font-size:1.04em;color:#eef6ff}
+.doc--support summary::-webkit-details-marker{display:none}
+.doc--support summary::after{content:"";position:absolute;top:calc(50% - 5px);right:6px;border:solid #a8c6df;border-width:0 1.5px 1.5px 0;transform:rotate(45deg);width:7px;height:7px}
+.doc--support details[open] summary::after{transform:rotate(225deg)}
+.doc--support details p{margin:0 0 1.25em}
+.doc--support .doc-lead a{display:inline-block;font-size:clamp(17px,2vw,22px);margin-bottom:.55em}
+.doc--404 .doc-next a{color:#ffe0b6;font-family:var(--font)}
+.doc--404 h1,.doc--404 div{text-shadow:0 2px 16px #000,0 0 4px #000}
+@media(max-width:800px){
+ .chapter-nav{order:3;flex:0 0 100%;justify-content:space-between;font-size:clamp(11px,3.16vw,15px);gap:3px}
+ .doc .editions{gap:24px;margin-top:16px}
+ .doc .editions section{padding-top:12px}
+ .doc .editions p{margin-top:8px}
+}
+/* One instruction beneath the wordmark, outside the lower text's scrollport. */
+@media (aspect-ratio < 5/4) {
+ .live .home #home .view__text>.hint{
+   position:fixed;top:calc(max(74px,11%) + var(--hd) + min(16vw,4.4rem,11.3vh) + 6px);
+   bottom:auto;left:var(--gl);right:var(--gr);margin:0 auto;width:auto;
+ }
+}
+@media (aspect-ratio < 5/4) and (max-height:730px){
+ .live .home[data-lang="en"] #home .hint[lang="en"],.live .home[data-lang="de"] #home .hint[lang="de"]{display:block}
+}
+html:not(.start) body:has(.doc--404)::before{background-position:center 50%;height:53%;opacity:.55}
+.doc--404 .doc-next a{text-shadow:0 1px 5px #000,0 1px 5px #000}
+
+@media (max-height:620px) and (aspect-ratio < 5/4){
+ .home .feature{grid-template-rows:auto minmax(168px,1fr) auto;padding-bottom:8px}
+ .live .home #home .view__text>.hint {top:calc(max(74px,11%) + var(--hd) + min(14vw,4.4rem,11.3vh))}
+}
+
+/* Only the preview has the workshop. The public home always has a usable route
+   before Play is available. The comparison remains accessible from The app. */
+#home:has(a[data-view="lab"]) .compare,#home:has(a#play) .compare{display:none}
+.samples{position:absolute;left:50%;transform:translate(-50%,-50%);aspect-ratio:1;z-index:1;pointer-events:none}
+.samples video{position:absolute;inset:0;width:100%;height:100%;opacity:0;mask-image:radial-gradient(circle closest-side,#000 66%,transparent 100%)}
+.samples video.show{opacity:1}
+.home.showing-sample :is(.sky,.fx){opacity:0;transition:none}
+.home.showing-sample #home .hint,.still .home.showing-sample .worlds{visibility:hidden}
+@media(prefers-reduced-motion:no-preference){
+ .home:not(.showing-sample,[data-at="lab"],[data-at="my-sun"]) .sky{transition:opacity .42s ease}
+ .samples video.show{transition:opacity .24s ease}
+}
+.home .sample-controls{display:flex;align-items:center;justify-content:center;gap:12px;min-height:44px;font-size:clamp(13px,1.08vw,17px);color:#bae6f2;text-shadow:0 1px 5px #000;margin-bottom:-4px}
+.home .sample-play{color:inherit;pointer-events:auto;background:none;border:0;cursor:pointer;display:grid;place-items:center;min-height:44px;min-width:44px}
+.home .sample-play:hover{color:white}
+.sample-controls:not(.playing) .hold,.sample-controls.playing .again{display:none}
+.sample-controls .wave{height:34px;width:34px;color:#a6f6e5;transform-origin:50% 88%}
+@media (min-aspect-ratio:5/4){
+ .samples{left:62.5%}
+ .home .sample-controls{justify-content:flex-start}
+}
+@media(prefers-reduced-motion:no-preference){
+ .sample-controls.playing .wave{animation:wave-hand 2.51s ease-in-out}
+ @keyframes wave-hand{0%,100%{transform:rotate(0)}20%,90%{transform:rotate(24deg)}60%{transform:rotate(-24deg)}}
+}
+@media(prefers-reduced-motion:reduce){.samples video{transition:none}}
+
+#music:has(.sample-controls:not([hidden])) .incl{display:none}
+.home .sample-play .start,.sample-play.paused:not(.replayable) .again{display:none}
+.home .sample-play.paused:not(.replayable) .start{display:inline}
+@media(min-aspect-ratio:5/4){.samples{max-width:560px}}
+@media(max-height:700px) and (aspect-ratio < 5/4){
+ .home :is(#hand,#music) .view__text{gap:7px}
+}
+
+/* Keep the phone's sky open. A single section menu also holds the social links. */
+.menu-toggle{display:none}
+@media (max-width:959px){
+ .js .home{--hd:0px;--foot:calc(58px + env(safe-area-inset-bottom,0px))}
+ .js .home .top{display:flex;flex-flow:row nowrap;gap:4px;padding-top:max(4px,env(safe-area-inset-top,0px));min-height:60px}
+ .js .home .ctrl{order:1;gap:0;margin:0 0 0 auto}
+ .page .top .menu-toggle{display:grid;place-items:center;order:2;width:44px;height:44px;margin-right:-10px;color:#c5d8e6;border:none;background:none;cursor:pointer}
+ .menu-toggle[aria-expanded="false"] path+path,.menu-toggle[aria-expanded="true"] path:first-child{display:none}
+ .js .home .menu,.js .home .legal .soc{display:none}
+ .js .home .legal{gap:clamp(12px,4vw,25px);bottom:max(5px,env(safe-area-inset-bottom,0px));min-height:40px}
+ .js .home #home .availability:has(span#play){display:none}
+ .js .home.menu-open .menu{
+   display:flex;position:fixed;inset:calc(64px + env(safe-area-inset-top,0px)) 0 calc(106px + env(safe-area-inset-bottom,0px));
+   flex-direction:column;justify-content:safe center;align-items:center;gap:clamp(2px,2vh,20px);
+   font-size:clamp(17px,2.4vh,24px);overflow-y:auto;pointer-events:auto;
+ }
+ .js .home.menu-open .menu a{min-height:44px}
+ .js .home.menu-open .legal{display:flex;flex-wrap:wrap;justify-content:center;left:0;right:0;row-gap:0}
+ .js .home.menu-open .legal .soc{display:flex;flex-basis:100%;margin:0;gap:12px;justify-content:center}
+ .js .home.menu-open .legal .soc a{min-width:44px;min-height:44px}
+ .js .home.menu-open :is(.views,.worlds,.samples,.fx,.fx-film,.warp){visibility:hidden;opacity:0}
+ .js .home.menu-open .sky{opacity:.16;transition:none!important}
+ .js .home.menu-open:is(.showing-sample,.showing-fx) .sky{opacity:0}
+}
+@media(max-width:365px){
+ .js .home .brand{font-size:14px}
+ .js .home .ctrl .lang button{min-width:36px;padding:0}
+ .js .home .ctrl .lang button::after{left:10px;right:10px}
+ .js .home .ctrl .snd{min-width:36px;width:36px}
+}
+@media(max-width:959px) and (max-height:460px){
+ .js .home .top{min-height:44px;padding-top:0}
+ .js .home.menu-open .menu{flex-flow:row wrap;gap:0 24px;padding:0 18px;font-size:15px}
+}
+
+/* The safety note gets a calm background even on a short unfolded screen. */
+@media(aspect-ratio < 5/4){
+ .home #app .view__text::before{content:"";position:absolute;inset:-55px 0 -12px;z-index:-1;background:linear-gradient(transparent,#000e 30%,#000e 95%,transparent);pointer-events:none}
+ .home #app .view__text{isolation:isolate}
+}
+
+/* The preview drawer follows the Android Lab order. Keep the hit areas larger than the glyphs. */
+/* Lab keeps one centred column on every screen. The empty first row of the
+   bench reserves room for the automatic sample, never a clip for real ink. */
+.home #lab{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:6px;justify-items:center;align-content:stretch;padding:12px max(6px,env(safe-area-inset-left),env(safe-area-inset-right)) 8px}
+#lab .bench{position:relative;top:auto;grid-area:2/1;grid-template-rows:minmax(0,1fr) auto;gap:0;min-width:0;min-height:0;height:100%;margin:0}
+#lab .view__title,#lab .view__text{width:100%;justify-self:center;align-self:center;align-items:center;text-align:center}
+#lab .view__title{display:flex;flex-flow:column;gap:9px}
+#lab .view__title .st{margin-inline:0;object-position:center}
+#lab .view__title span{font:400 13px/1.1 var(--font);color:var(--quiet);letter-spacing:.03em}
+#lab .view__text>.small{margin:0 auto;font-size:13px;line-height:1.35;max-width:min(100%,36rem);text-wrap:balance}
+/* Reserve the taller line so the drawer stays put on finger-up. */
+.lab-tip{display:grid}
+.lab-tip>span{grid-area:1/1;align-self:center}
+#lab:not(.has-drawn) .lab-tip>span:last-child,#lab.has-drawn .lab-tip>span:first-child{visibility:hidden}
+#lab .drawer{--ice:#6de6f8;--handle:26px;--amount:50%;width:min(100%,460px);min-width:0;justify-self:center;user-select:none;touch-action:manipulation}
+.home[data-at="lab"] .legal{left:0;right:0;justify-content:center;padding-inline:0}
+.mirrors{display:flex;height:44px;align-items:center;justify-content:space-between;padding-inline:5%}
+.mirrors output{font:400 19px/1 var(--font);color:var(--ice);width:3.1em;text-align:center}
+.mirrors input{
+ --spectrum:conic-gradient(#faa747,#f5ed57,#7efa86,#30c9ea,#6051d9,#ef65af,#faa747);
+ appearance:none;cursor:pointer;height:44px;flex:1;min-width:0;margin:0 6% 0 0;background:none;touch-action:none
+}
+.mirrors input.off{--spectrum:linear-gradient(45deg,transparent 42%,#eee 44% 55%,transparent 57%),#313641}
+.mirrors input::-webkit-slider-runnable-track{height:2px;background:linear-gradient(to right,var(--ice) var(--amount),#56626c var(--amount))}
+.mirrors input::-moz-range-track{height:2px;background:linear-gradient(to right,var(--ice) var(--amount),#56626c var(--amount))}
+.mirrors input::-webkit-slider-thumb{appearance:none;box-sizing:border-box;width:var(--handle);height:var(--handle);margin-top:calc(1px - var(--handle)/2);border-radius:50%;border:5px solid #224051;background:var(--spectrum);box-shadow:0 0 0 1px var(--ice),inset 0 0 0 1px #fff}
+.mirrors input::-moz-range-thumb{box-sizing:border-box;width:var(--handle);height:var(--handle);border-radius:50%;border:5px solid #224051;background:var(--spectrum);box-shadow:0 0 0 1px var(--ice),inset 0 0 0 1px #fff}
+.mirrors{position:relative}
+.mirrors::before{content:"";position:absolute;left:calc(5% + 13px);right:calc(11% + 3.1em + 13px);height:6px;pointer-events:none;font-size:19px;background:radial-gradient(circle at 50% 50%,#bbdfee 1.15px,transparent 2px) 50% 50% / 12.5% 100% repeat-x}
+.axes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:center;width:90%;max-width:360px;margin-inline:auto}
+.drawer .axes :is(button,a){position:relative;display:grid;place-items:center;min-height:44px;padding:0;isolation:isolate;touch-action:manipulation}
+.axes [data-axis] svg{width:33px;max-width:96%;height:34px;opacity:.72;color:var(--accent)}
+.axes [data-axis][aria-pressed=true] svg{opacity:1;transform:scale(1.13)}
+.axes [data-axis][aria-pressed=true]::after{content:"";position:absolute;bottom:0;background:var(--accent);height:2px;width:24px;border-radius:4px}
+.drawer .axes :is(.save,.replay){color:white}
+.drawer .axes :is(.save,.replay) svg{width:21px;height:21px}
+.drawer .axes :is(.save,.replay)::before{content:"";position:absolute;width:39px;height:39px;background:center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-20 -20 40 40'%3E%3Cpath d='M-18 0L-16-9-9-16 0-18 9-16 16-9 18 0 16 9 9 16 0 18-9 16-16 9Z' stroke='%2356b7cd' stroke-width='1' fill='none'/%3E%3Cpath d='M-18 0L-16-9-9-16 0-18 9-16 16-9 18 0 16 9 9 16 0 18-9 16-16 9Z' pathLength='12' stroke-linecap='round' stroke-dasharray='.01 .99' stroke='%239aeaf7' stroke-width='2.8' fill='none'/%3E%3C/svg%3E")}
+.drawer .axes button:disabled{opacity:.28;cursor:default}
+.drawer .wheel{display:block;position:relative;height:58px;touch-action:none;overflow:clip;cursor:grab}
+.drawer .wheel:active{cursor:grabbing}
+.drawer .wheel button{position:absolute;left:50%;top:0;width:min(19%,82px);translate:-50% 0;height:100%;padding:0;display:grid;place-items:center;cursor:inherit;touch-action:none;outline-offset:-2px}
+.drawer .wheel canvas{height:56px;width:56px;max-width:100%;object-fit:contain;pointer-events:none}
+.drawer .choice{font:400 20px/1.2 var(--font);text-align:center;min-height:1.2em;color:var(--accent)}
+@media(prefers-reduced-motion:no-preference){
+ .axes svg{transition:opacity .2s,transform .2s,color .2s}
+ .drawer :is(.replay,.save):active svg{transform:scale(.88)}
+}
+@media(max-height:680px){
+ #lab .drawer .wheel{height:46px}
+ #lab .drawer .wheel canvas{height:46px;width:46px}
+ #lab .drawer .choice{font-size:17px}
+}
+@media(min-aspect-ratio:5/4) and (max-height:720px){
+ .home[data-at="lab"] .legal{display:none}
+ .home #lab{bottom:env(safe-area-inset-bottom,0px)}
+ #lab .view__title .st{--h:20px}
+ #lab .view__text>.small{max-width:none}
+}
+@media(min-aspect-ratio:5/4) and (max-height:520px){
+ .home #lab{top:48px;gap:2px;padding-block:4px}
+ #lab .view__title{gap:4px}
+ #lab .view__title .st{--h:16px}
+ #lab .view__title span,#lab .view__text>.small{font-size:12px}
+}
+/* A wide phone has room for Lab between the brand and menu. Keep the
+   mirror slider and the five actions centred on their own rows below. */
+@media(min-width:620px) and (max-width:959px) and (min-aspect-ratio:5/4) and (max-height:520px){
+ .home #lab{top:env(safe-area-inset-top,0px);padding-top:8px}
+ #lab .feature-close{top:46px}
+}
+
+.home .menu a[data-view="home"]{display:none}
+@media (max-width:959px){
+ .home.menu-open:not([data-at="home"]) .menu a[data-view="home"]{display:inline-flex}
+ .page:not(.home) .top{gap:4px;justify-content:flex-start}
+ .page:not(.home) .top .lang{margin:0 0 0 auto;order:1}
+ .page:not(.home) .top .menu-toggle{margin-left:auto}
+ .page:not(.home) .menu-toggle[aria-expanded="false"]+.chapter-nav{display:none}
+ .page:not(.home).menu-open .chapter-nav{order:3;flex:0 0 100%;flex-direction:column;gap:0;font-size:16px;padding:8px 0 16px}
+}
+@media (max-width:374px){
+ .page:not(.home) .top .brand{font-size:14px}
+ .page:not(.home) .lang button{min-width:36px;padding:0}
+}
+
+/* Spatial transitions (site.js zoom). Lab opens inside the Sun: the sky grows out of the Sun's point while its light
+   opens; leaving the workshop the sky settles back out of that point. Never longer than .8 s, never in the way. */
+.warp{position:absolute;inset:0;z-index:1;pointer-events:none;opacity:0;transform-origin:var(--zx,50%) var(--zy,50%);background:radial-gradient(circle at var(--zx,50%) var(--zy,50%),#fff6de 0,#ffd88a 2.2%,rgba(255,170,92,.5) 8%,rgba(255,122,62,.13) 20%,rgba(0,0,0,0) 38%)}
+@media (prefers-reduced-motion:no-preference){
+ .home.zoom-in .sky{transform-origin:var(--zx) var(--zy);animation:sky-dive .62s cubic-bezier(.55,0,.8,.35) both}
+ .home.zoom-in .warp{animation:sun-open .62s cubic-bezier(.45,0,.7,.5) both}
+ .home.zoom-out .sky{transform-origin:var(--zx) var(--zy);animation:sky-rise .82s cubic-bezier(.16,1,.3,1) both}
+ .home.zoom-out .warp{animation:sun-close .56s ease-out both}
+}
+@keyframes sky-dive{from{transform:none;opacity:1}to{transform:scale(4.4);opacity:0}}
+@keyframes sun-open{0%{opacity:0;transform:scale(.5)}42%{opacity:1}100%{opacity:0;transform:scale(4)}}
+@keyframes sky-rise{from{transform:scale(2.2);opacity:0}to{transform:none;opacity:1}}
+@keyframes sun-close{from{opacity:.8;transform:scale(2.5)}to{opacity:0;transform:none}}
+
+/* Keep the sky at zero until the last petal has disappeared. Both phases fit
+   within site.js melt's cleanup time, including the fast path on a tap. */
+.home.showing-sample.sample-fade :is(.sky,.fx){transition:opacity .36s ease}
+.home.sample-dim:not(.showing-sample) .sky{opacity:.32;transition:opacity .4s ease}
+.samples video.melt,.samples video.melt-fast{opacity:0;transform:translate(var(--mx,0px),var(--my,0px)) scale(.06)}
+@media (prefers-reduced-motion:no-preference){
+ .home.sky-back .sky{transition:opacity .38s ease .46s}
+ .home.sky-back-fast .sky{transition:opacity .18s ease .16s}
+ .samples video.melt{transition:opacity .42s ease-in .03s,transform .46s cubic-bezier(.55,0,.75,.2)}
+ .samples video.melt-fast{transition:opacity .15s ease-in,transform .16s cubic-bezier(.55,0,.75,.2)}
+ .sample-controls.lead .wave{animation:hand-settle .8s cubic-bezier(.16,1,.3,1) both}
+ @keyframes hand-settle{from{opacity:.15;transform:translateY(7px) rotate(-10deg)}}
+}
+.home .sample-label{display:flex;flex-direction:column;align-items:center;line-height:1.25;text-align:center}
+.home .sample-label small{font-size:.86em;color:#a9c6d2;letter-spacing:.01em;text-wrap:balance;max-width:24em}
+@media (min-aspect-ratio:5/4){.home .sample-label{align-items:flex-start;text-align:left}}
+
+/* A world's effect names with an app recording are buttons. One recording plays at a time on the black, pause and
+   close beneath it; the world stays in focus behind it. */
+.view__text .fxs--play{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:0 clamp(2px,1.2vw,10px);width:fit-content;max-width:100%;margin-inline:auto;margin-block:-6px -10px}
+.fx-pick{position:relative;display:inline-flex;align-items:center;gap:1px;min-height:44px;min-width:44px;padding:0 3px;border:0;background:none;color:#d4ecf6;font:inherit;cursor:pointer;pointer-events:auto;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.fx-pick .fx-mark{flex:none;width:9px;height:9px;opacity:.72;margin-top:1px}
+.fxs--play .fx-name{display:inline-flex;align-items:center;min-height:44px;padding:0 3px}
+.view__text .fxs--play :is(.fx-pick,.fx-name) .st{display:block;min-width:0;height:auto;max-height:calc(2*var(--h));margin:0;object-fit:contain}
+.fx-pick[aria-pressed="true"]::after{content:"";position:absolute;left:14px;right:4px;bottom:7px;height:1px;background:linear-gradient(90deg,transparent,#fff 25% 75%,transparent)}
+.fx-pick[aria-pressed="true"] .fx-mark{opacity:1}
+.home.showing-fx .fxs--play :is(.fx-pick:not([aria-pressed="true"]),.fx-name) .st{opacity:.58}
+.fx-pick:focus-visible{outline-offset:2px}
+@media (hover:hover){.fx-pick:hover .st{filter:brightness(1.3)}.fx-pick:hover .fx-mark{opacity:1}}
+@media (min-aspect-ratio:5/4){.view__text .fxs--play{justify-content:flex-start;margin-left:calc(-.3*var(--h))}}
+.home.showing-fx :is(.sky,.fx){opacity:0}
+.fx-film{position:absolute;z-index:1;left:50%;transform:translate(-50%,-50%);display:grid;grid-template-rows:minmax(0,1fr) 46px;pointer-events:none}
+.fx-film video{grid-area:1/1;width:100%;height:100%;min-height:0;object-fit:contain;opacity:0;pointer-events:none}
+.fx-film video.show{opacity:1}
+.fx-film .fx-ctl{grid-area:2/1;display:flex;justify-content:center;align-items:center;gap:14px;opacity:0;transform:translateY(calc(-1 * var(--lift,0px)))}
+.home.showing-fx .fx-film{pointer-events:auto;cursor:pointer}
+.home.showing-fx .fx-film .fx-ctl{opacity:1}
+.fx-ctl button{display:grid;place-items:center;min-width:44px;min-height:44px;padding:0;border:0;background:none;color:#cfe6f2;cursor:pointer}
+.fx-ctl button:hover,.fx-ctl button:focus-visible{color:#fff}
+.fx-toggle .start,.fx-toggle.paused:not(.replayable) .again,.fx-film:not(.playing) .fx-toggle .hold{display:none}
+.fx-toggle.paused:not(.replayable) .start{display:inline}
+.fx-film.playing .fx-toggle .again{display:none}
+@media (prefers-reduced-motion:no-preference){
+ .home.showing-fx .sky{transition:opacity .36s ease}
+ .home.showing-fx .fx-film video{transition:opacity .28s ease}
+ .fx-film .fx-ctl{transition:opacity .28s ease,transform .28s ease}
+}

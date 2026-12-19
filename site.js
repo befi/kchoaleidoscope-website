@@ -1,27 +1,20 @@
 (() => {
   'use strict';
 
-  /* Everything that changes before or after launch lives in this block.
+  /* Solar settings. The static Google Play link and metadata come from tools/store_listing.py.
      engine  URL of the engine bundle: the app's own Solar renderer compiled for the browser, an ES module that
              defines KchoalSolar (contract: API.md beside the bundle's build, provenance in assets/engine/SOURCE.txt).
              Empty: the still stays.
-     play    The app's Play Store page. Empty: the page says "Coming soon to Google Play". When it is set, also change
-             the Availability row on app.html (EN and DE) by hand.
-     worlds  Names, tiers and effect lists are the app's own, as of release 2569 (28.11.2026): SolarSystemModel,
-             EffectType.NAMES and the planet label, sent by the app's lead session and checked against that release.
-             `id` is the key the engine reports in onWorld and never changes: the free world keeps the id `earth`
-             and is shown as Verda. The lists may still change before launch. clip and poster are not shown yet;
-             they wait for the recordings. `free` is kept as data but not shown: by the owner's decision of
-             27.11.2026 the start page does not mention price, free or full version at all. */
+     worlds  SolarSystemModel, Android 2965. Only three examples per planet are shown.
+             tools/sync_app_texts.py checks each teaser and tier against the Android catalogue. */
   const SITE = {
     engine: 'assets/engine/kchoalweb.mjs',
-    play: '',
     worlds: [
-      { id: 'earth', name: 'Verda', free: true, clip: '', poster: '', fx: ['Fire', 'Ember', 'Firework', 'Leaf', 'Blossom', 'Spore', 'Flower', 'Ocean', 'Bubbles', 'Poison'] },
-      { id: 'pandora', name: 'Pandora', free: false, clip: '', poster: '', fx: ['Fireflies', 'Butterfly', 'Soap', 'Jelly', 'Lava', 'Ice', 'Snow', 'Sculpture', 'Neurons', 'Pixie', 'Flock'] },
-      { id: 'voltara', name: 'Voltara', free: false, clip: '', poster: '', fx: ['Lightning', 'Metal', 'Sprinkles', 'Plasma', 'Chaos Bloom', 'Particle', 'Gravity', 'Zeus', 'Sparkler', 'Molecule'] },
-      { id: 'inkari', name: 'Inkari', free: false, clip: '', poster: '', fx: ['Paint', 'Energy', 'Iron', 'Wave', 'Prism', 'Watercolor', 'Marble', 'Ink', 'Wisp', 'Rift', 'Silk'] },
-      { id: 'jolla', name: 'Jolla', free: false, clip: '', poster: '', fx: ['Confetti', 'Pixel', 'Love', 'Harp', 'Gold', 'Nymph', 'Shards'] },
+      { id: 'earth', name: 'Verda', free: true, count: 10, fx: ['Fire', 'Blossom', 'Ocean'] },
+      { id: 'pandora', name: 'Pandora', free: false, count: 11, fx: ['Fireflies', 'Jelly', 'Snow'] },
+      { id: 'voltara', name: 'Voltara', free: false, count: 10, fx: ['Lightning', 'Plume', 'Gravity'] },
+      { id: 'inkari', name: 'Inkari', free: false, count: 11, fx: ['Watercolor', 'Ink', 'Silk'] },
+      { id: 'jolla', name: 'Jolla', free: false, count: 8, fx: ['Confetti', 'Pixel', 'Gold'] },
     ],
   };
 
@@ -30,36 +23,82 @@
 
   const page = document.querySelector('.page'); if (!page) return;
   const root = document.documentElement;
-  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mqReduced = matchMedia('(prefers-reduced-motion: reduce)');
+  let reducedMotion = mqReduced.matches;
 
   /* Language: English first, German on request. The choice travels in the address (?lang=de), nothing is stored. */
   const sndBtn = document.getElementById('sound-toggle');
+  const langListeners = [];
   const withLang = (href, l) => { try { const u = new URL(href, location.href); if (l === 'de') u.searchParams.set('lang', 'de'); else u.searchParams.delete('lang'); return u.pathname + u.search + u.hash; } catch (e) { return href; } };
   const setLang = (l, user) => {
-    page.dataset.lang = l; page.lang = l;
+    const changed = page.dataset.lang !== l;
+    const keepRootLang = page.classList.contains('legal-document') && document.querySelector('main')?.lang === 'de';
+    if (!keepRootLang) root.lang = l;
+    page.dataset.lang = page.lang = l;
     document.querySelectorAll('.lang button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.l === l)));
     if (sndBtn) sndBtn.setAttribute('aria-label', l === 'de' ? 'Ton' : 'Sound');
-    document.querySelectorAll('a[data-keep-lang]').forEach(a => a.setAttribute('href', withLang(a.getAttribute('href'), l)));
-    document.querySelectorAll('a[href^="/privacy"]').forEach(a => a.setAttribute('href', l === 'de' ? '/privacy#deutsch' : '/privacy'));
+    document.querySelectorAll('a[data-keep-lang],a[href^="/impressum"]').forEach(a => a.setAttribute('href', withLang(a.getAttribute('href'), l)));
+    document.querySelectorAll('a[href^="/privacy"]').forEach(a => {
+      if (!a.dataset.origHref) a.dataset.origHref = a.getAttribute('href');
+      if (a.dataset.origHref === '/privacy') a.setAttribute('href', l === 'de' ? '/privacy#deutsch' : '/privacy');
+    });
     if (user && !PREVIEW) { try { history.replaceState(history.state, '', withLang(location.href, l)); } catch (e) {} }
+    if (user && changed) langListeners.forEach(fn => fn(l));
+    if (user && page.classList.contains('legal-document') && document.getElementById('deutsch')) {
+      const section = l === 'de' ? '#deutsch' : '';
+      try {history.replaceState(history.state,'',location.href.split('#')[0] + section);} catch (e) {}
+      if (section) document.getElementById('deutsch').scrollIntoView();
+      else window.scrollTo(0,0);
+    }
   };
-  let lang = 'en'; try { if (new URLSearchParams(location.search).get('lang') === 'de') lang = 'de'; } catch (e) {}
-  setLang(lang, false);
-  document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => setLang(b.dataset.l, true)));
-
-  /* store link */
-  const play = document.getElementById('play');
-  if (play && (SITE.play || PREVIEW)) {
-    play.outerHTML = `<a class="go" id="play" href="${SITE.play || '#'}"${SITE.play ? ' rel="noopener"' : ' data-open'}><span lang="en" data-st="t-prereg-en">› Pre-register on Google Play</span><span lang="de" data-st="t-prereg-de">› Bei Google Play vorregistrieren</span></a>`;
-  }
+  /* English-only while the EN/DE switcher is hidden (privacy.html and impressum.html keep German inline). */
+  setLang('en', false);
 
   /* Start page. The sky is the page and nothing scrolls. One view shows at a time: `home`, one of the five worlds or
      another place the model can hold (shown while the model holds it), or one of the three views of text from the
      menu. */
   const home = document.querySelector('.home'), views = document.getElementById('views');
   let canvas = document.getElementById('kchoal-solar');
+  const sections = page.querySelector('.menu, .chapter-nav');
+  let setMenu, menuToggle;
+  if (sections) {
+    sections.id = 'sections';
+    sections.insertAdjacentHTML('beforebegin', `<button class="menu-toggle" type="button" aria-controls="sections" aria-expanded="false">
+      <span class="sr" lang="en">Menu</span><span class="sr" lang="de">Menü</span>
+      <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true">
+        <path d="M3 5.5h18M3 12h18M3 18.5h18"/><path d="M5 5l14 14M5 19 19 5"/>
+      </svg>
+    </button>`);
+    menuToggle = page.querySelector('.menu-toggle');
+    const compact = matchMedia('(max-width:959px)');
+    setMenu = function(open) {
+      page.classList.toggle('menu-open', open);
+      menuToggle.setAttribute('aria-expanded', String(open));
+      for (const layer of [views, page.querySelector('.worlds'), page.querySelector('.sky')]) {
+        if (layer) layer.inert = open;
+      }
+    };
+    menuToggle.addEventListener('click', () => setMenu(!page.classList.contains('menu-open')));
+    compact.addEventListener('change', () => setMenu(false));
+    page.addEventListener('click', e => {
+      if (page.classList.contains('menu-open') && e.target.closest('a')) {
+        setMenu(false);
+        if (!e.detail) menuToggle.focus();
+      }
+    }, true);
+    addEventListener('popstate', () => setMenu(false));
+    if (!home) page.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && page.classList.contains('menu-open')) {
+        setMenu(false);
+        menuToggle.focus();
+      }
+    });
+  }
   if (home && views && canvas) {
     const READ = ['app', 'music', 'hand', 'studio'];
+    const demo = home.querySelector('#lab') ? window.createWorkshop(home, mqReduced) : null;
+    if (demo) READ.push('lab', 'my-sun');
+    const workshop = v => v === 'lab' || v === 'my-sun';
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     /* A world's effects are written into the sky as the app names an effect on the globe: each name in the effect's
        own colour (PLANET_LABEL, assets/st/e-*.svg, made by tools/sync_app_texts.py and build.sh). They come in one
@@ -67,19 +106,41 @@
        to show (owner, 29.11.2026: "der Rest soll man entdecken"). The plain list is for screen readers. */
     const effectSlug = name => 'e-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const nameImg = (n, alt) => `<img class="st" data-src="assets/st/${effectSlug(n)}.svg" alt="${alt ? esc(n) : ''}">`;
-    const fxNames = list => `<p class="fxs" aria-hidden="true">${list.map(n => nameImg(n)).join(' ')}</p><p class="sr">${list.map(esc).join(', ')}</p>`;
-    const COUNT = { en: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'],
-                    de: ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'] };
+    /* Private preview only: the app's own recording of an effect, from window.KCHOAL_SAMPLES (the effect's name as the
+       app writes it -> a relative path, assets/preview/effects/catalog.js). Only a name with a recording becomes a
+       button; every other name stays a word, and nothing stands in for a missing recording. */
+    const SAMPLES = (() => {
+      const list = window.KCHOAL_SAMPLES, ok = Object.create(null);
+      if (!list || typeof list !== 'object') return null;
+      for (const [name, rel] of Object.entries(list)) {
+        if (typeof rel === 'string' && /^assets\/[\w./-]+\.(?:mp4|webm)$/.test(rel) && !rel.includes('..')) ok[name] = rel;
+      }
+      return Object.keys(ok).length ? ok : null;
+    })();
+    const sampleSrc = rel => typeof window.localAsset === 'function' ? window.localAsset(rel) : new URL(rel, document.baseURI).href;
+    const fxNames = (list, total = list.length) => {
+      const remaining = total - list.length;
+      const count = remaining > 0 ? `<span class="fx-more">+${remaining}</span>` : '';
+      const intro = remaining > 0 ? '<span lang="en">Examples: </span><span lang="de">Beispiele: </span>' : '';
+      if (SAMPLES && list.some(n => SAMPLES[n])) {
+        const more = remaining > 0 ? `<span class="sr"><span lang="en"> and ${remaining} more</span><span lang="de"> und ${remaining} weitere</span></span>` : '';
+        const item = n => SAMPLES[n]
+          ? `<button type="button" class="fx-pick" data-fx="${esc(n)}" aria-pressed="false"><svg class="fx-mark" viewBox="0 0 10 10" aria-hidden="true"><path d="M2.6 1.5 8.7 5 2.6 8.5Z" fill="currentColor"/></svg>${nameImg(n)}<span class="sr"><span lang="en">${esc(n)}, play the app recording</span><span lang="de">${esc(n)}, App-Aufnahme abspielen</span></span></button>`
+          : `<span class="fx-name">${nameImg(n, true)}</span>`;
+        return `<p class="fxs fxs--play"><span class="sr">${intro}</span>${list.map(item).join(' ')}${count.replace('class="fx-more"', 'class="fx-more" aria-hidden="true"')}${more}</p>`;
+      }
+      return `<p class="fxs" aria-hidden="true">${list.map(n => nameImg(n)).join(' ')}${count}</p><p class="sr">${intro}${list.map(esc).join(', ')}</p>`;
+    };
     views.insertAdjacentHTML('beforeend', SITE.worlds.map(w => `
       <section class="view view--sub is-off" data-view="${w.id}" id="w-${w.id}">
         <h2 class="view__title"><img class="st" data-src="assets/st/w-${w.id}.svg" alt="${w.name}"></h2>
-        <div class="view__text"><p class="lede" lang="en" data-st="t-world-${w.id}-en">${COUNT.en[w.fx.length] || w.fx.length} effects live on ${w.name}.</p><p class="lede" lang="de" data-st="t-world-${w.id}-de">Auf ${w.name} leben ${COUNT.de[w.fx.length] || w.fx.length} Effekte.</p>${fxNames(w.fx)}</div>
+        <div class="view__text"><p class="lede" lang="en" data-st="t-world-${w.id}-en">${w.free ? 'On Verda, all ten effects are free.' : w.count + ' effects to discover in the full version.'}</p><p class="lede" lang="de" data-st="t-world-${w.id}-de">${w.free ? 'Alle zehn Effekte auf Verda sind kostenlos.' : w.count + ' Effekte zum Entdecken in der Vollversion.'}</p>${fxNames(w.fx, w.count)}</div>
       </section>`).join(''));
     // The same five for whoever cannot tap the sky: links that only show when the keyboard reaches them.
     home.querySelector('.top').insertAdjacentHTML('afterend', `<nav class="worlds" aria-label="Worlds">${SITE.worlds.map(w => `<a href="#w-${w.id}" data-view="${w.id}">${w.name}</a>`).join('')}</nav>`);
     setLang(page.dataset.lang, false);   // the links written above carry the language too
 
-    let solar = null, wordmark = null, view = null, lastInput = 0, lastBodies = null, onSolarFrame = () => {}, clearFg = () => {}, all = [...views.querySelectorAll('.view')];
+    let solar = null, wordmark = null, view = null, lastInput = 0, lastBodies = null, onSolarFrame = () => {}, clearFg = () => {}, hideFgNow = () => {}, getActiveBoxes = () => null, refreshPendingTitle = () => {}, all = [...views.querySelectorAll('.view')];
     const viewOf = v => all.find(el => el.dataset.view === v);
     const shown = el => { const l = el.getAttribute('lang'); return !l || l === page.dataset.lang; };
 
@@ -104,6 +165,8 @@
         return `<section class="view view--sub is-off" data-view="${key}" id="p-${key}"><h2 class="view__title">${title}</h2>
           <div class="view__text">${body}${p.effect && p.effect !== ti.en ? fxNames([p.effect]) : ''}</div></section>`;
       }).join(''));
+      const sun = views.querySelector('#p-sun .view__text');
+      if (sun && demo) sun.append(document.getElementById('sun-actions').content.cloneNode(true));
       all = [...views.querySelectorAll('.view')];
       all.forEach(el => { if (!el.classList.contains('is-on')) { el.inert = true; el.classList.add('is-off'); } });
       // the keyboard reaches the places as it reaches the worlds
@@ -111,6 +174,7 @@
         const ti = t.places[k].title;
         return `<a href="#p-${k}" data-view="${k}"><span lang="en">${esc(ti.en)}</span><span lang="de">${esc(ti.de)}</span></a>`;
       }).join(''));
+      if (root.matches('.live, .still')) { prefetch(); prepareAll(); }
     });
 
 
@@ -121,28 +185,55 @@
        f 0.75 to 2.25 per second, then rests. The title is the same SVG the app's ConstellationWordmark painted, now
        inline. Nothing on the page moves for ever: every frame of an SVG animation is painted on the main thread next to
        the live sky, and on the FP6 a never-ending twinkle made opening a view stutter (lead's measurement, 28.11.). */
-    const svgs = new Map(), parsedSvgs = new Map();
+    const svgTexts = new Map(), parsedSvgs = new Map(), parsedSentences = new Map();
     const R = Math.random;
+    // Separate raw HTTP text fetch (0 ms main-thread XML cost) from parsing so prefetch() never stalls boot!
+    const prefetchSvg = src => {
+      if (!svgTexts.has(src)) svgTexts.set(src, fetch(new URL(src, document.baseURI).href).then(r => r.ok ? r.text() : null).catch(() => null));
+      return svgTexts.get(src);
+    };
     const fetchSvg = src => {
       if (parsedSvgs.has(src)) return Promise.resolve(parsedSvgs.get(src)?.cloneNode(true) || null);
-      if (!svgs.has(src)) svgs.set(src, fetch(new URL(src, document.baseURI).href).then(r => r.ok ? r.text() : Promise.reject()).then(txt => {
-        const doc = txt && new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement;
-        const ok = doc && doc.nodeName === 'svg' ? doc : null;
-        parsedSvgs.set(src, ok);
-        return ok;
-      }).catch(() => { parsedSvgs.set(src, null); return null; }));
-      return svgs.get(src).then(svg => svg ? svg.cloneNode(true) : null);
+      return prefetchSvg(src).then(txt => {
+        if (!parsedSvgs.has(src)) {
+          const doc = txt && new DOMParser().parseFromString(txt, 'image/svg+xml').documentElement;
+          parsedSvgs.set(src, doc && doc.nodeName === 'svg' ? doc : null);
+        }
+        const ok = parsedSvgs.get(src);
+        return ok ? ok.cloneNode(true) : null;
+      });
+    };
+    // Lightweight regex extractor for packed sentence SVGs (assets/st/t-*.svg): 0 DOMParser overhead, <0.05 ms.
+    const fetchSentence = src => {
+      if (parsedSentences.has(src)) return Promise.resolve(parsedSentences.get(src));
+      return prefetchSvg(src).then(txt => {
+        if (parsedSentences.has(src)) return parsedSentences.get(src);
+        if (!txt) { parsedSentences.set(src, null); return null; }
+        const mVb = /viewBox="([^"]+)"/.exec(txt);
+        const mSp = /data-sp="([^"]+)"/.exec(txt);
+        const mWd = /data-words="([^"]+)"/.exec(txt);
+        if (!mVb || !mSp || !mWd) { parsedSentences.set(src, null); return null; }
+        const H = +mVb[1].split(/\s+/)[3];
+        const sp = +mSp[1];
+        const words = mWd[1].split(';').map(p => p.split(',').map(Number));
+        const groups = [];
+        const re = /<g class="w">([\s\S]*?)<\/g>/g;
+        let m;
+        while ((m = re.exec(txt))) groups.push(m[1]);
+        const data = groups.length === words.length ? { H, sp, words, groups } : null;
+        parsedSentences.set(src, data);
+        return data;
+      });
     };
     const liven = img => {
       if (img.dataset.living) return; img.dataset.living = 1;
       const src = img.getAttribute('src') || img.dataset.src;
       return fetchSvg(src).then(svg => {
         if (!img.isConnected) return;
-        if (!svg) { img.src = src; return; }
+        if (!svg) { img.src = src; img.classList.add('set'); return; }
         const [, , W, H] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
-        // the launch intro spreads its letters over 1.41 s; a view has to answer a tap at once, so it writes faster:
-        // the name stands readable in under a second, before the view's lines come in
-        const delay = x => x / W * .4 + R() * .08;
+        // Controlled left-to-right star assembly: stays focused near the title box and lands briskly.
+        const delay = x => x / W * .30 + R() * .055;
         const stars = new Map();
         // a star is its halo, body, hot centre and glint (<use data-c>), all on one centre
         [...svg.querySelectorAll('circle, use[data-c]')].forEach(c => {
@@ -152,20 +243,17 @@
             const [x, y] = k.split(',').map(Number), t = 4 * Math.PI / (6 + R() * 12);
             // about one star in three twinkles (each twinkling star is painted again every frame it does, next to the sky)
             s.setAttribute('class', 's'); tw.setAttribute('class', R() < .3 ? 'tw' : 'tw0'); s.appendChild(tw);
-            s.setAttribute('style', `--d:${delay(x).toFixed(3)}s;--fx:${(W / 2 + (R() - .5) * 2.2 * W - x).toFixed(1)}px;--fy:${(H / 2 + (R() - .5) * 6 * H - y).toFixed(1)}px`);
+            s.setAttribute('style', `--d:${delay(x).toFixed(3)}s;--fx:${(W / 2 + (R() - .5) * 1.55 * W - x).toFixed(1)}px;--fy:${(H / 2 + (R() - .5) * 4 * H - y).toFixed(1)}px`);
             tw.setAttribute('style', `--t:${t.toFixed(3)}s;--p:${(R() * .6 * t).toFixed(3)}s`);
             c.before(s); stars.set(k, tw);
           }
           stars.get(k).appendChild(c);
         });
-        // A letter's lines come in as its stars arrive (stars: delay(x) + 0.5 s, up to 0.08 s scatter), so the name
-        // reads while the last ones land. Lines that
-        // come in within the same tenth of a second fade as one group: a long title has over a hundred lines, and every
-        // line fading on its own was work in every frame of the opening (FP6, Studio, 28.11.).
+        // A letter's lines come in smoothly left-to-right at 25 ms wave granularity as each letter's stars land.
         const groups = new Map();
         svg.querySelectorAll(':scope > path').forEach(p => {
           const xs = (p.getAttribute('d').match(/-?[\d.]+/g) || []).filter((_, i) => i % 2 === 0).map(Number);
-          const d = (Math.round((.35 + Math.max(...xs) / W * .4) * 10) / 10).toFixed(1);
+          const d = (Math.round((.22 + Math.max(...xs) / W * .32) * 40) / 40).toFixed(3);
           if (!groups.has(d)) {
             const g = svg.ownerDocument.createElementNS('http://www.w3.org/2000/svg', 'g');
             g.setAttribute('class', 'e'); g.setAttribute('style', `--d:${d}s`); p.before(g); groups.set(d, g);
@@ -179,39 +267,79 @@
         if (img.style.cssText) svg.style.cssText = img.style.cssText;
         const live = document.importNode(svg, true);
         live.dataset.src = src;
-        if (img.closest('.view.is-on')) live.classList.add('run');
+        const hostView = img.closest('.view');
+        if (hostView && hostView.classList.contains('is-on')) {
+          live.classList.add('run');
+          hostView.dataset.titleAt = String(performance.now());
+        }
         img.replaceWith(live);
+        if (hostView && hostView.classList.contains('is-on')) {
+          refreshPendingTitle(hostView);
+          invalidateLayout(true);
+        }
       });
     };
-    /* Entrance animations are bound to .run (not .is-on .run), so leaving a view never snaps unfinished words or stars
-       while .view dissolves smoothly out over 320 ms. Opening a view replays .run only on the entering view. */
+    /* Entrance animations are bound to .run (with `backwards` fill-mode so finished animations auto-GC). Closed views
+       strip .run once dissolved out (offTimer), so re-opening a view starts .run immediately with ZERO 2-frame flash
+       and ZERO leaked animations across views. After a view's words land (~1.5 s), .stx/.fxs release .run so
+       temporary will-change layers return to zero VRAM overhead. */
     const run = el => el.classList.add('run');
-    const replay = el => {
+    const clearRun = el => el.querySelectorAll('.run, .st-wait').forEach(n => n.classList.remove('run', 'st-wait'));
+    let settleRunTimer = 0;
+    const scheduleSettleRun = el => {
+      clearTimeout(settleRunTimer);
+      settleRunTimer = setTimeout(() => {
+        if (el.classList.contains('is-on')) el.querySelectorAll('.stx.run, .fxs.run').forEach(n => n.classList.remove('run'));
+      }, 1650);
+    };
+    const replay = (el, forceReset) => {
       const nodes = [...el.querySelectorAll('.view__title svg.st, .stx, .fxs')].filter(n => shown(n) && (!n.closest('[lang]') || shown(n.closest('[lang]'))));
-      nodes.forEach(n => n.classList.remove('run'));
-      if (nodes.length) requestAnimationFrame(() => requestAnimationFrame(() => { if (el.classList.contains('is-on')) nodes.forEach(run); }));
+      if (!nodes.length) return;
+      if (forceReset) {
+        nodes.forEach(n => { n.classList.add('st-wait'); n.classList.remove('run'); });
+        requestAnimationFrame(() => {
+          nodes.forEach(n => n.classList.remove('st-wait'));
+          if (el.classList.contains('is-on')) { nodes.forEach(run); scheduleSettleRun(el); }
+        });
+      } else {
+        nodes.forEach(run);
+        scheduleSettleRun(el);
+      }
     };
     const titles = el => el.querySelectorAll('.view__title .st').forEach(t => {
-      if (reducedMotion || t.tagName !== 'IMG') { if (t.tagName === 'IMG' && !t.getAttribute('src')) t.src = t.dataset.src; else if (shown(t)) run(t); return; }
-      if (shown(t)) liven(t);
+      if (t.tagName !== 'IMG' || !shown(t)) return;
+      if (reducedMotion) { if (!t.getAttribute('src')) t.src = t.dataset.src; t.classList.add('set'); }
+      else liven(t);
     });
-    // The lines of a view come in one after the other, top to bottom, cleanly inside ~1.4 s.
+    // The lines of a view flow in briskly top to bottom inside ~0.85 s; timings match CSS .stx.run/.small exactly.
     const stagger = el => {
-      let t = .32;
+      let t = .12, maxEnd = 0;
       [...el.querySelectorAll('.view__text > *')].filter(c => shown(c) && !c.matches('.sr')).forEach(c => {
         c.style.setProperty('--t', t.toFixed(2) + 's');
-        t += c.matches('.fxs') ? .08 + .035 * c.querySelectorAll('img.st').length
-          : .08 + .65 * c.querySelectorAll('.wd').length * (c.matches('.small') ? .020 : .034);
+        if (c.matches('.fxs')) {
+          const n = c.querySelectorAll('img.st').length;
+          maxEnd = Math.max(maxEnd, t + .06 + .030 * Math.max(0, n - 1) + .40);
+          t += .05 + Math.min(.28, .024 * n);
+        } else {
+          // Count only active-language words (important for .act wrappers that contain both EN and DE spans).
+          const langNodes = [...c.querySelectorAll('[lang]')];
+          const scope = langNodes.length ? langNodes.find(shown) : c;
+          const wds = scope ? scope.querySelectorAll('.wd').length : 0;
+          const wCount = wds || (scope ? scope.textContent.trim().split(/\s+/).filter(Boolean).length : 0);
+          const ws = c.matches('.small') ? .010 : .018;
+          maxEnd = Math.max(maxEnd, t + Math.max(0, wCount - 1) * ws + .40);
+          t += .05 + Math.min(.30, .52 * wCount * ws);
+        }
       });
+      el.dataset.textDur = String(Math.round(Math.min(1150, Math.max(540, maxEnd * 1000))));
     };
 
-    /* A world's effect names (and Music mode's visualizers) come in one after the other. Each name is the app's picture
-       of it and comes in whole, on its own layer, so the browser composes the entrance without painting anything. */
+    /* A world's effect names come in one after the other on their own layers. */
     const constellation = el => el.querySelectorAll('.fxs').forEach(box => {
       if (!shown(box)) return;
-      const base = .08 + (parseFloat((box.closest('.view__text > *') || box).style.getPropertyValue('--t')) || .6);
+      const base = .06 + (parseFloat((box.closest('.view__text > *') || box).style.getPropertyValue('--t')) || .34);
       box.querySelectorAll('img.st').forEach((n, k) => {
-        n.style.setProperty('--b', (base + k * .045).toFixed(2) + 's');
+        n.style.setProperty('--b', (base + k * .030).toFixed(2) + 's');
         if (!n.getAttribute('src')) n.setAttribute('src', n.dataset.src);
       });
       run(box);
@@ -243,52 +371,106 @@
     };
     // the alphabet has no asterisk: a note is marked with one star of the same light (assets/st/mark.svg, build.sh)
     const mark = (s, o) => s ? `<img class="mark" src="assets/st/mark.svg" alt="" style="--o:${o}">` : '';
+    // Render each wrapped line via ONE exact-1:1 native-DPR SVG raster blit into lightweight <canvas class="wd"> tiles:
+    // uses Math.ceil + preserveAspectRatio="none" so DPR-1 pixels never shrink/shift, builds off-DOM so a decode failure
+    // never blanks visible text, cancels its fallback timer on completion, and returns the full Promise for prepare().
     const setText = (el, now) => {
       const name = el.dataset.st;
-      setTimeout(() => el.classList.add('set'), 2500);   // a slow line shows in plain type meanwhile
-      return fetchSvg(`assets/st/${name}.svg`).then(svg => {
-        if (!svg || !svg.dataset.words || !el.isConnected) { el.classList.add('set'); return; }
-        // the room is the paragraph's, also for a line inside a link
+      const fbTimer = setTimeout(() => el.classList.add('set'), 2500);
+      return fetchSentence(`assets/st/${name}.svg`).then(data => {
+        if (!data || !el.isConnected) { clearTimeout(fbTimer); el.classList.add('set'); return; }
         const L = parseFloat(getComputedStyle(el).fontSize) * CAP, width = (el.matches('p') ? el : el.closest('p') || el).clientWidth;
-        if (!L || !width) return;
-        const key = L.toFixed(2) + '/' + width;
-        if (el.dataset.laid === key) return;
+        if (!L || !width) { clearTimeout(fbTimer); return; }
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.6);
+        const key = L.toFixed(2) + '/' + width + '/' + dpr.toFixed(2);
+        if (el.dataset.laid === key) { clearTimeout(fbTimer); return; }
         el.dataset.laid = key;
-        const H = +svg.getAttribute('viewBox').split(/\s+/)[3], unit = 100;   // build.sh draws one letter height as 100
-        const words = svg.dataset.words.split(';').map(p => p.split(',').map(Number));
-        const groups = svg.querySelectorAll('g.w');
+        const { H, sp, words, groups } = data, unit = 100;   // build.sh draws one letter height as 100
         const lines = wrapWords(words, Math.max(1, width / L - (el.dataset.post ? .75 : 0)));
-        // Word i stands where the one-line text puts it, so between two words there is always the app's space.
         if (!el.dataset.text) el.dataset.text = el.textContent.trim();
-        el.innerHTML = `<span class="sr">${esc(el.dataset.text)}</span><span class="stx${now ? ' now' : ''}" aria-hidden="true" style="--L:${L.toFixed(2)}px;--sp:${(+svg.dataset.sp * L).toFixed(2)}px"></span>`;
-        const box = el.lastChild;
+        const box = document.createElement('span');
+        box.className = 'stx' + (now ? ' now' : '');
+        box.setAttribute('aria-hidden', 'true');
+        box.style.cssText = `--L:${L.toFixed(2)}px;--sp:${(sp * L).toFixed(2)}px`;
+        const u2px = (L / unit) * dpr;
+        const hCss = H / unit * L;
+        const ph = Math.max(1, Math.ceil(hCss * dpr));
+        const hDrawCss = ph / dpr;
+        const lineJobs = [];
+        let allOk = true;
         lines.forEach(([a, b], li) => {
           const ln = box.appendChild(document.createElement('span')); ln.className = 'ln';
           if (li === 0 && el.dataset.pre) ln.insertAdjacentHTML('beforeend', mark(el.dataset.pre, 0));
+          const slots = [];
+          const parts = [];
+          let curPx = 0;
           for (let i = a; i <= b; i++) {
-            const wd = document.importNode(svg.cloneNode(false), false), w = words[i][1] * unit + unit;
-            wd.setAttribute('viewBox', `${(words[i][0] * unit).toFixed(1)} 0 ${w.toFixed(1)} ${H}`);
-            ['width', 'height', 'data-words', 'data-sp'].forEach(k => wd.removeAttribute(k));
-            wd.setAttribute('class', 'wd');
-            wd.setAttribute('style', `width:${(w / unit * L).toFixed(1)}px;height:${(H / unit * L).toFixed(1)}px;--o:${i}`);
-            wd._vb = [words[i][0] * unit, 0, w, H];
-            wd.appendChild(document.importNode(groups[i], true));
+            const wU = words[i][1] * unit + unit;
+            const wCss = wU / unit * L;
+            const wPx = Math.max(1, Math.ceil(wCss * dpr));
+            const wd = document.createElement('canvas');
+            wd.className = 'wd';
+            wd.width = wPx; wd.height = ph;
+            wd.style.cssText = `width:${(wPx / dpr).toFixed(2)}px;height:${hDrawCss.toFixed(2)}px;--o:${i}`;
+            wd._ready = false;
             ln.appendChild(wd);
+            slots.push({ wd, x: curPx, w: wPx });
+            parts.push(`<g transform="translate(${(curPx / u2px - words[i][0] * unit).toFixed(4)} 0)">${groups[i]}</g>`);
+            curPx += wPx + 2;
           }
           if (li === lines.length - 1 && el.dataset.post) ln.insertAdjacentHTML('beforeend', mark(el.dataset.post, words.length));
+          if (slots.length) {
+            const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${curPx}" height="${ph}" viewBox="0 0 ${(curPx / u2px).toFixed(4)} ${(ph / u2px).toFixed(4)}" preserveAspectRatio="none" stroke-linecap="round" fill="none">${parts.join('')}</svg>`;
+            lineJobs.push(new Promise(resolve => {
+              const url = URL.createObjectURL(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }));
+              const img = new Image();
+              img.decoding = 'async';
+              img.onload = () => {
+                URL.revokeObjectURL(url);
+                if (el.dataset.laid === key && el.isConnected) {
+                  for (let k = 0; k < slots.length; k++) {
+                    const sl = slots[k], c2 = sl.wd.getContext('2d');
+                    if (c2) c2.drawImage(img, sl.x, 0, sl.w, ph, 0, 0, sl.w, ph);
+                    sl.wd._ready = true;
+                  }
+                }
+                resolve();
+              };
+              img.onerror = () => { URL.revokeObjectURL(url); allOk = false; resolve(); };
+              img.src = url;
+            }));
+          }
         });
-        el.classList.add('set');
         const hostView = el.closest('.view');
-        const isActive = !!(hostView && hostView.classList.contains('is-on'));
-        if (isActive) { run(el.querySelector('.stx')); invalidateLayout(); }
-        if (hostView) scheduleCheckScroll(hostView);
+        return Promise.all(lineJobs).then(() => {
+          clearTimeout(fbTimer);
+          if (el.dataset.laid !== key || !el.isConnected) return;
+          if (!allOk) { delete el.dataset.laid; el.classList.add('set'); return; }
+          const sr = document.createElement('span');
+          sr.className = 'sr';
+          sr.textContent = el.dataset.text;
+          el.replaceChildren(sr, box);
+          el.classList.add('set');
+          const isActive = !!(hostView && hostView.classList.contains('is-on'));
+          if (isActive) { stagger(hostView); hostView.dataset.textAt = String(performance.now() + (+(hostView.dataset.textDur || 850))); run(box); scheduleSettleRun(hostView); invalidateLayout(true); }
+          if (hostView) scheduleCheckScroll(hostView);
+        });
       });
     };
     const pendingScroll = new Set();
     let scrollRaf = 0;
     const checkScroll = el => {
       const tx = el && el.querySelector('.view__text');
-      if (tx && !el.classList.contains('is-off')) tx.classList.toggle('is-scroll', getComputedStyle(tx).overflowY !== 'visible' && tx.scrollHeight > tx.clientHeight + 2);
+      if (tx && !el.classList.contains('is-off')) {
+        tx.classList.toggle('is-scroll', getComputedStyle(tx).overflowY !== 'visible' && tx.scrollHeight > tx.clientHeight + 18);
+        if (el.classList.contains('is-on')) {
+          const height = tx.offsetHeight;
+          if (height && height !== el._copyHeight) {
+            el._copyHeight = height;
+            el.style.setProperty('--copy-height', `${height}px`);
+          }
+        }
+      }
     };
     const scheduleCheckScroll = el => {
       pendingScroll.add(el);
@@ -299,25 +481,33 @@
     const texts = el => shownTexts(el).forEach(t => { if (!t.dataset.laid || t.dataset.stale) { delete t.dataset.stale; setText(t); } });
 
     /* Every view is built ahead, one at a time in calm moments after the page has landed: its title alive, its lines
-       set, its effect names loaded (all 51 are about 170 KB). A tap then finds it ready: loading the names in the tap
+       set, its effect names loaded (three per planet). A tap then finds it ready: loading the names in the tap
        made the first world tap stutter on the FP6 (lead's measurement fp6-lag-6, 28.11.: a 100 ms frame of layout and
        paint). With the data saver on nothing is built ahead and a world loads its names when it opens. */
     const saveData = !!(navigator.connection && navigator.connection.saveData);
     const prepare = el => {
       const wasOff = el.classList.contains('is-off') && !el.classList.contains('is-on');
       if (wasOff) el.classList.remove('is-off');
-      el.querySelectorAll('.view__title img.st').forEach(t => { if (!shown(t)) return; if (reducedMotion) { if (!t.getAttribute('src')) t.src = t.dataset.src; } else liven(t); });
+      el.querySelectorAll('.view__title img.st').forEach(t => { if (!shown(t)) return; if (reducedMotion) { if (!t.getAttribute('src')) t.src = t.dataset.src; t.classList.add('set'); } else liven(t); });
       const ps = shownTexts(el).map(t => (!t.dataset.laid || t.dataset.stale) ? (delete t.dataset.stale, setText(t)) : null).filter(Boolean);
       el.querySelectorAll('.fxs').forEach(box => { if (!shown(box)) return; box.querySelectorAll('img').forEach(n => { if (!n.getAttribute('src')) n.setAttribute('src', n.dataset.src); }); });
       if (wasOff) Promise.all(ps).then(() => { if (!el.classList.contains('is-on')) el.classList.add('is-off'); });
     };
+    let prepGen = 0;
     const prepareAll = () => {
       if (saveData || !root.matches('.live, .still')) return;   // not while the sky is still being mounted
+      const myGen = ++prepGen;
       const rest = all.filter(x => x !== viewOf(view));
       // Menu views first so tapping The app / Music mode / Hand mode / Studio never replaces a title mid-fade.
       const queue = [...rest.filter(x => READ.includes(x.dataset.view)), ...rest.filter(x => !READ.includes(x.dataset.view))];
-      const next = () => { const el = queue.shift(); if (!el) return; prepare(el); whenCalm(next); };
-      whenCalm(next);
+      // Space DOM preparation calmly (>= 260 ms apart and never during active input) so live 60-165 Hz frames stay drop-free.
+      const next = () => {
+        if (myGen !== prepGen) return;
+        const el = queue.shift(); if (!el) return;
+        prepare(el);
+        setTimeout(() => { if (myGen === prepGen) whenCalm(next, 900); }, 260);
+      };
+      setTimeout(() => { if (myGen === prepGen) whenCalm(next, 900); }, 350);
     };
     // A resize marks every line to be measured again (a turned phone, a resized window): the open view's at once, the
     // rest ahead in calm moments, a hidden language's when it is shown. A line whose room did not change stays as it is.
@@ -328,20 +518,32 @@
       invalidateLayout();
       prepareAll();
     }, 120); }).observe(views);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => {
+        const el = viewOf(view);
+        if (el) { texts(el); scheduleCheckScroll(el); invalidateLayout(true); }
+      });
+    }
 
     /* A menu view opened by a click gets its own entry in the history, so the phone's Back closes it; closing it any
        other way goes back over that entry. Every other change only rewrites the address. */
     let pushed = !!(history.state && history.state.km);   // a reload of a pushed menu view keeps its entry
     const address = v => location.pathname + location.search + (READ.includes(v) ? '#' + v : '');
-    const remember = (v, push) => {
+    const remember = (v, push, from) => {
       if (PREVIEW) return;
       try {
-        if (push && READ.includes(v) && !pushed) { history.pushState({ km: 1 }, '', address(v)); pushed = true; }
-        else if (pushed && v === 'home') { pushed = false; history.back(); }
-        else history.replaceState(pushed ? { km: 1 } : null, '', address(v));
+        if (push && READ.includes(v) && !pushed) {
+          history.pushState({ km: 1, fromWorkshop: workshop(from) }, '', address(v));
+          pushed = true;
+        } else if (pushed && v === 'home') {
+          pushed = false;
+          // On a direct Lab link Back from My Sun returns to Lab, but the brand and × open Home.
+          if (history.state?.fromWorkshop) history.replaceState(null, '', address(v));
+          else history.back();
+        } else history.replaceState(pushed ? history.state : null, '', address(v));
       } catch (e) {}
     };
-    let want = null, opener = null, wmTimer = 0, offTimer = 0;   // the view a keyboard opened, and the link it came from
+    let want = null, opener = null, wmTimer = 0, offTimer = 0, viewEnteredAt = 0, lastTurn = -Infinity;   // the view a keyboard opened, and the link it came from
     let fxWake = () => {};
     let invalidateLayout = () => {};
     let wmHiddenByFg = false;
@@ -349,17 +551,466 @@
       if (!wordmark) return;
       try { wordmark.setVisible(view === 'home' && !wmHiddenByFg); } catch (e) {}
     };
+    if (demo) langListeners.push(demo.translate);
+    /* Real app recordings (private preview: the stage, the clips and their catalogue never reach the public export).
+       Each recording shows on its own and only on black: the sky fades out before it and comes back when it ends or
+       is closed, and the world in focus stays held. A tap on the black, a key or the wheel ends a lead-in at once;
+       nothing here holds input. With reduced motion a recording waits on its first frame for its play button. */
+    const SKY_FADE = 360;   // .sample-fade and .showing-fx in site.css
+    const quietMotion = () => mqReduced.matches || reducedMotion;
+    const skyEl = home.querySelector('.sky');
+    // Where the Sun stands on screen: the live sky reports it with every frame; the still keeps it near the centre.
+    const sunPoint = () => {
+      const s = lastBodies && lastBodies.sun;
+      if (s && Number.isFinite(s.x) && Number.isFinite(s.y)) return [s.x, s.y];
+      return [(matchMedia('(min-aspect-ratio:5/4)').matches ? .625 : .5) * (skyEl.clientWidth || innerWidth), .5 * (skyEl.clientHeight || innerHeight)];
+    };
+    // The room a recording takes: between a view's title and its text, or right of the text on a wide screen.
+    const filmRoom = el => {
+      const title = el.querySelector('.view__title').getBoundingClientRect();
+      const text = el.querySelector('.view__text').getBoundingClientRect();
+      const side = matchMedia('(min-aspect-ratio:5/4)').matches;
+      let top = side ? 58 : title.bottom + 4;
+      let bottom = side ? innerHeight - 48 : text.top - 4;
+      // without WebGL the worlds' names stay readable: under the title on a phone, along the bottom of a wide screen
+      const names = document.documentElement.classList.contains('still') && home.querySelector('.worlds');
+      const nr = names && names.getBoundingClientRect();
+      if (nr && nr.height && nr.top > innerHeight / 2) bottom = Math.min(bottom, nr.top - 4);
+      else if (nr && nr.height && nr.bottom > top && nr.bottom < bottom) top = nr.bottom + 4;
+      return { side, top, bottom, width: innerWidth * (side ? .58 : .98) };
+    };
+    let fxRing = null;   // rings of stars for the Music lead-in, drawn on the fx canvas (set below where it lives)
+    function bindSamples(stage) {
+      const byView = new Map([...stage.querySelectorAll('video')].map(v => [v.dataset.for, v]));
+      let film = null, controls = null, button = null, playedIntro = false, leading = false, timers = [], meltTimer = 0;
+      const later = (fn, ms) => { timers.push(setTimeout(fn, ms)); };
+      const calm = () => { timers.forEach(clearTimeout); timers = []; clearTimeout(meltTimer); meltTimer = 0; leading = false; };
+      const resize = () => {
+        if (!film) return;
+        const r = filmRoom(viewOf(film.dataset.for));
+        stage.style.width = Math.max(0, Math.min(r.width, r.bottom - r.top)) + 'px';
+        stage.style.top = (r.top + r.bottom) / 2 + 'px';
+      };
+      const observer = 'ResizeObserver' in window ? new ResizeObserver(resize) : null;
+      addEventListener('resize', resize);
+      const syncButton = () => {
+        if (!button) return;
+        const v = film, playing = !!v && !leading && !v.paused && !v.ended;
+        const de = page.dataset.lang === 'de';
+        controls.classList.toggle('playing', playing);
+        button.classList.toggle('paused', !playing);
+        button.classList.toggle('replayable', !!v && v.ended);
+        button.setAttribute('aria-label', playing ? (de ? 'Demo anhalten' : 'Pause demo') : (de ? 'Demo abspielen' : 'Play demo'));
+      };
+      // keep: the view stays and its play button can bring the recording back (a tap on the sky, the wheel)
+      const clear = keep => {
+        calm();
+        observer?.disconnect();
+        if (film) { film.pause(); film.classList.remove('show'); }
+        home.classList.remove('showing-sample', 'sample-fade', 'sample-dim');
+        film = null;
+        if (controls) {
+          controls.classList.remove('lead');
+          if (keep) syncButton();
+          else { controls.hidden = true; controls.classList.remove('playing'); controls = button = null; }
+        }
+      };
+      function play(v) {
+        v.muted = true;
+        if (!v.hasAttribute('src')) v.src = v.dataset.clip;
+        if (v.ended) v.currentTime = 0;
+        v.play().catch(() => {
+          if (v !== film || !v.paused) return;
+          if (!controls) clear(); else syncButton();
+        });
+      }
+      // The flower gathers at the Sun's position before the sky returns.
+      const melt = fast => {
+        const v = film;
+        if (!v || v.dataset.for !== 'home') return;
+        calm();
+        observer?.disconnect();
+        const r = v.getBoundingClientRect(), [sx, sy] = sunPoint();
+        v.style.setProperty('--mx', (sx - r.left - r.width / 2).toFixed(1) + 'px');
+        v.style.setProperty('--my', (sy - r.top - r.height / 2).toFixed(1) + 'px');
+        const how = fast ? 'melt-fast' : 'melt';
+        v.classList.add(how); v.classList.remove('show');
+        home.classList.add(fast ? 'sky-back-fast' : 'sky-back');
+        home.classList.remove('showing-sample');
+        film = null;
+        setTimeout(() => { if (film !== v) v.pause(); v.classList.remove(how); home.classList.remove('sky-back', 'sky-back-fast'); }, fast ? 360 : 860);
+      };
+      // Music and Hand open on the sky: the sky fades out first, then the recording runs on the black.
+      const fadeSky = () => { hideFgNow(); home.classList.add('showing-sample', 'sample-fade'); };
+      const roll = v => {
+        if (film !== v) return;
+        leading = false;
+        home.classList.remove('sample-fade');
+        controls?.classList.remove('lead');
+        if (!home.classList.contains('showing-sample')) { hideFgNow(); home.classList.add('showing-sample'); }
+        if (v.readyState >= 1 && !v.ended) v.currentTime = 0;
+        play(v);
+        syncButton();
+      };
+      const begin = (name, lead) => {
+        const v = byView.get(name);
+        if (!v || document.hidden) return;
+        clear(true);
+        film = v;
+        const el = viewOf(name);
+        if (!controls) {
+          controls = el.querySelector('.sample-controls');
+          if (controls) { button = controls.querySelector('button'); controls.hidden = button.hidden = false; }
+        }
+        if (observer) { observer.observe(el.querySelector('.view__text')); observer.observe(el.querySelector('.view__title')); observer.observe(home); }
+        resize();
+        const quiet = quietMotion() || saveData;
+        if (name === 'home') {
+          hideFgNow();
+          home.classList.add('showing-sample');
+          // A slow connection must not keep the sky behind an empty stage.
+          later(() => { if (film === v && !v.classList.contains('show')) clear(); }, 2600);
+          later(() => melt(true), 6500);
+          if (v.readyState >= 1) v.currentTime = 0;
+          play(v);
+          return;
+        }
+        if (quiet) {
+          hideFgNow();
+          home.classList.add('showing-sample');
+          if (v.dataset.still) { v.poster = v.dataset.still; v.classList.add('show'); }
+          syncButton();
+          return;
+        }
+        // The recording loads while the lead-in runs.
+        v.preload = 'auto';
+        if (!v.hasAttribute('src')) v.src = v.dataset.clip;
+        if (!lead) { fadeSky(); later(() => roll(v), SKY_FADE + 40); syncButton(); return; }
+        leading = true;
+        controls?.classList.add('lead');
+        if (name === 'music') {
+          // Three rings of stars beat out of the spot where Silk will play, on the soundtrack's beat when it plays
+          // (Quiet Horizon, 54 BPM, here in double time); then the sky gives way to the recording.
+          const beat = 60 / 108, t = sound.time();
+          const first = t == null ? .06 : beat - (t % beat);
+          const at = () => { const r = stage.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2, r.width]; };
+          home.classList.add('sample-dim');
+          for (let k = 0; k < 3; k++) later(() => { if (film === v && fxRing) { const [x, y, w] = at(); fxRing(x, y, w, k); } }, (first + k * beat) * 1000);
+          const end = (first + 2 * beat + .28) * 1000;
+          later(fadeSky, end);
+          later(() => roll(v), end + SKY_FADE + 40);
+        } else {
+          // Hand: the sky fades while the hand's landmarks settle beside the label, then the app's recording starts
+          // from its own dark first frame.
+          fadeSky();
+          later(() => roll(v), SKY_FADE + 420);
+        }
+        syncButton();
+      };
+      for (const [name, v] of byView) {
+        const control = viewOf(name)?.querySelector('.sample-play');
+        control?.addEventListener('click', () => {
+          if (v !== film) { begin(name, false); return; }
+          if (leading) { calm(); roll(v); return; }
+          if (v.paused) play(v); else v.pause();
+        });
+        v.addEventListener('playing', () => {
+          if (v !== film) { v.pause(); return; }
+          v.classList.add('show');
+          syncButton();
+          if (name === 'home' && !meltTimer) {
+            // gather into the Sun just before the recording ends
+            const left = (v.duration - v.currentTime) * 1000;
+            if (Number.isFinite(left)) meltTimer = setTimeout(() => melt(false), Math.max(0, left - 620));
+          }
+        });
+        v.addEventListener('pause', () => { if (v === film) syncButton(); });
+        v.addEventListener('ended', () => {
+          if (v !== film) return;
+          if (name === 'home') melt(false); else syncButton();
+        });
+        v.addEventListener('error', () => {
+          byView.delete(name);
+          if (v === film) clear(true);
+        });
+      }
+      function enter(name) {
+        clear(false);
+        if (!byView.has(name)) return;
+        if (name === 'home') {
+          if (playedIntro || quietMotion() || saveData) return;
+          playedIntro = true;
+        }
+        begin(name, true);
+      }
+      const surface = home.querySelector('.sky');
+      surface.addEventListener('pointerdown', e => {
+        if (!film) return;
+        e.stopImmediatePropagation();
+        if (film.dataset.for === 'home') melt(true); else clear(true);
+      }, {capture:true, passive:true});
+      surface.addEventListener('wheel', () => { if (film) { if (film.dataset.for === 'home') melt(true); else clear(true); } }, {passive:true});
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden || !film) return;
+        if (film.dataset.for === 'home') melt(true);
+        else if (leading) clear(true);
+        else film.pause();
+      });
+      mqReduced.addEventListener('change', () => {
+        if (!mqReduced.matches || !film) return;
+        if (film.dataset.for === 'home') melt(true);
+        else if (leading) clear(true);
+        else film.pause();
+      });
+      langListeners.push(syncButton);
+      return {
+        enter,
+        // a key or a touch anywhere ends the opening flower at once
+        skip: () => { if (film && film.dataset.for === 'home') melt(true); },
+      };
+    }
+    const sampleStage = home.querySelector('.samples');
+    const samples = sampleStage ? bindSamples(sampleStage) : null;
+    const showSample = samples && samples.enter;
+
+    /* A world's effect names play the app's own recording of that effect (private preview, SAMPLES above). One
+       recording at a time, only on black, with pause and close beneath it; the world stays in focus behind it and
+       comes back as it was. Switching keeps the running recording on screen until the next one runs, so nothing
+       flashes between them. The phone's Back closes a recording before it leaves the world. */
+    const films = SAMPLES ? (() => {
+      const box = document.createElement('div');
+      box.className = 'fx-film';
+      const vid = '<video muted playsinline disablepictureinpicture disableremoteplayback preload="none" aria-hidden="true"></video>';
+      box.innerHTML = vid + vid + `<div class="fx-ctl"><button type="button" class="fx-toggle"><svg width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true"><path class="start" d="M7 4 20 12 7 20 Z"/><path class="again" d="M20 9a8 8 0 1 0-1.6 8.3M20 4v5h-5"/><path class="hold" d="M9 5v14M15 5v14"/></svg></button><button type="button" class="fx-close"><svg width="21" height="21" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button></div>`;
+      box.hidden = true;
+      views.after(box);   // after the names in reading order; site.css stacks it under the text
+      const [a, b] = box.querySelectorAll('video'), toggle = box.querySelector('.fx-toggle'), closer = box.querySelector('.fx-close');
+      let cur = null, next = null, host = null, opened = 0, pushedFx = false, ignorePop = 0, layer = 1;
+      const ro = 'ResizeObserver' in window ? new ResizeObserver(() => place()) : null;
+      const place = () => {
+        if (!host) return;
+        const r = filmRoom(host);
+        let left = (innerWidth - r.width) / 2, width = r.width;
+        if (r.side) {
+          // right of the world's text column, clear of every word
+          const edge = Math.max(host.querySelector('.view__text').getBoundingClientRect().right, host.querySelector('.view__title').getBoundingClientRect().right);
+          left = Math.min(innerWidth * .5, edge + 28); width = innerWidth - left - 28;
+        }
+        box.style.left = (left + width / 2).toFixed(1) + 'px';
+        box.style.width = Math.max(0, width).toFixed(1) + 'px';
+        box.style.height = Math.max(0, r.bottom - r.top).toFixed(1) + 'px';
+        box.style.top = ((r.top + r.bottom) / 2).toFixed(1) + 'px';
+        lift();
+      };
+      // the controls sit right under the picture of the recording on top, not under its empty letterbox
+      const lift = () => {
+        const v = cur;
+        if (!v || !v.videoWidth || !v.videoHeight) return;
+        const w = v.clientWidth, h = v.clientHeight;
+        const shown = Math.min(h, w * v.videoHeight / v.videoWidth);
+        box.style.setProperty('--lift', Math.max(0, (h - shown) / 2).toFixed(1) + 'px');
+      };
+      addEventListener('resize', place);
+      const de = () => page.dataset.lang === 'de';
+      const sync = () => {
+        const v = next || cur, playing = !!v && !v.paused && !v.ended;
+        box.classList.toggle('playing', playing);
+        toggle.classList.toggle('paused', !playing);
+        toggle.classList.toggle('replayable', !!v && v.ended);
+        toggle.setAttribute('aria-label', playing ? (de() ? 'Aufnahme anhalten' : 'Pause recording') : (de() ? 'Aufnahme abspielen' : 'Play recording'));
+        closer.setAttribute('aria-label', de() ? 'Aufnahme schließen' : 'Close recording');
+        box.setAttribute('aria-label', (v && v.dataset.fx) || '');
+      };
+      const press = name => host?.querySelectorAll('.fx-pick').forEach(p => p.setAttribute('aria-pressed', String(p.dataset.fx === name)));
+      const unload = v => {
+        if (v === cur || v === next) return;
+        v.classList.remove('show'); v.pause(); v.removeAttribute('src'); delete v.dataset.fx;
+        try { v.load(); } catch (e) {}
+      };
+      // shows a recording once it runs (or, with reduced motion, once its first frame is there) and the sky is gone
+      const reveal = (v, gen) => {
+        if (v !== next || v._gen !== gen) return;
+        const wait = SKY_FADE - (performance.now() - opened);
+        if (wait > 0) { setTimeout(() => reveal(v, gen), wait); return; }
+        const old = cur;
+        cur = v; next = null;
+        // the new recording fades in above the running one, which only then fades out: no dip, no flash
+        v.style.zIndex = String(++layer);
+        v.classList.add('show');
+        lift();
+        if (old && old !== v) setTimeout(() => { if (old !== cur) { old.classList.remove('show'); setTimeout(() => unload(old), 320); } }, 300);
+        sync();
+      };
+      for (const v of [a, b]) {
+        v.addEventListener('playing', () => { reveal(v, v._gen); sync(); });
+        v.addEventListener('loadeddata', () => { if (v.paused && quietMotion()) reveal(v, v._gen); });
+        v.addEventListener('pause', sync);
+        v.addEventListener('ended', sync);
+        v.addEventListener('error', () => {
+          if (!v.getAttribute('src')) return;
+          if (v === next) { next = null; unload(v); if (cur) { press(cur.dataset.fx); sync(); } else close(true); }
+          else if (v === cur) close(true);
+        });
+      }
+      const open = name => {
+        const rel = SAMPLES[name], el = viewOf(view);
+        if (!rel || !el || !el.querySelector('.fx-pick')) return;
+        if (host && host !== el) close(false);
+        const shown = next || cur;
+        if (shown && shown.dataset.fx === name) {   // the same name again: pause or play
+          if (shown.paused || shown.ended) { if (shown.ended) shown.currentTime = 0; shown.play().catch(sync); } else shown.pause();
+          sync();   // the icon follows the tap at once, not when a busy page gets round to the media event
+          return;
+        }
+        if (!shown) {
+          host = el;
+          opened = performance.now();
+          hideFgNow();
+          home.classList.add('showing-fx');
+          box.hidden = false;
+          if (ro) { ro.observe(el.querySelector('.view__text')); ro.observe(el.querySelector('.view__title')); }
+          place();
+          if (!PREVIEW) { try { history.pushState({ ...(history.state || {}), fx: 1 }, '', location.href); pushedFx = true; } catch (e) {} }
+        }
+        press(name);
+        // the one not on screen loads the next recording; one still loading is let go
+        const v = next || (cur === a ? b : a);
+        next = v;
+        v._gen = (v._gen || 0) + 1;
+        v.classList.remove('show');
+        v.dataset.fx = name;
+        v.preload = 'auto';
+        v.src = sampleSrc(rel);
+        if (quietMotion()) v.load(); else v.play().catch(() => {});
+        sync();
+      };
+      // how: true from a close button, Escape or a tap on the black (goes back over its history entry);
+      // false when Back already did, or when the visitor leaves the world for another view
+      const close = how => {
+        if (!host) return;
+        const was = next || cur, focusIn = box.contains(document.activeElement);
+        home.classList.remove('showing-fx');
+        [a, b].forEach(v => { v._gen = (v._gen || 0) + 1; v.classList.remove('show'); });
+        cur = next = null;
+        setTimeout(() => { if (!host) { unload(a); unload(b); box.hidden = true; } }, 340);
+        const opener = was && host.querySelector(`.fx-pick[data-fx="${CSS.escape(was.dataset.fx || '')}"]`);
+        press('');
+        ro?.disconnect();
+        if (pushedFx) {
+          pushedFx = false;
+          if (how === true) { ignorePop++; try { history.back(); } catch (e) { ignorePop--; } }
+          else if (how === 'leave') { try { const s = { ...(history.state || {}) }; delete s.fx; history.replaceState(Object.keys(s).length ? s : null, '', location.href); } catch (e) {} }
+        }
+        host = null;
+        box.classList.remove('playing');
+        if (focusIn && opener) opener.focus({ preventScroll: true });
+      };
+      views.addEventListener('click', e => {
+        const p = e.target.closest('.fx-pick');
+        if (p && views.contains(p)) open(p.dataset.fx);
+      });
+      toggle.addEventListener('click', () => {
+        const v = next || cur; if (!v) return;
+        if (v.paused || v.ended) { if (v.ended) v.currentTime = 0; v.play().catch(sync); } else v.pause();
+        sync();
+      });
+      closer.addEventListener('click', () => close(true));
+      // a tap on the recording pauses or plays it
+      box.addEventListener('click', e => { if (!e.target.closest('.fx-ctl')) toggle.click(); });
+      // a tap on the black around it closes it; the world behind keeps its focus
+      skyEl.addEventListener('pointerdown', e => { if (!host) return; e.stopImmediatePropagation(); close(true); }, { capture: true, passive: true });
+      skyEl.addEventListener('wheel', () => { if (host) close(true); }, { passive: true });
+      document.addEventListener('visibilitychange', () => { if (document.hidden) [a, b].forEach(v => v.pause()); });
+      langListeners.push(sync);
+      menuToggle?.addEventListener('click', () => { if (page.classList.contains('menu-open')) close(true); });
+      return {
+        open, close,
+        isOpen: () => !!host,
+        host: () => host,
+        // Back closes the recording and stays on the world
+        onPop: () => {
+          if (ignorePop) { ignorePop--; return true; }
+          if (host) { pushedFx = false; close(false); return true; }
+          return false;
+        },
+      };
+    })() : null;
+
+    /* Spatial transitions. Lab opens inside the Sun: the sky grows out of the Sun's point on screen while its light
+       opens, and the Lab comes up behind it. Leaving the workshop the sky settles back out of that point. Lab and My
+       Sun keep the workshop's own transition between them. Each is short, takes no input away and ends at once on any
+       touch, key or wheel; with reduced motion the views simply change. */
+    const warp = document.createElement('div');
+    warp.className = 'warp'; warp.setAttribute('aria-hidden', 'true');
+    skyEl.after(warp);
+    let zoomTimer = 0, skyRestTimer = 0;
+    const endZoom = () => { clearTimeout(zoomTimer); zoomTimer = 0; home.classList.remove('zoom-in', 'zoom-out'); };
+    const zoom = dir => {
+      endZoom();
+      if (quietMotion() || document.hidden) return;
+      const [x, y] = sunPoint();
+      home.style.setProperty('--zx', x.toFixed(1) + 'px');
+      home.style.setProperty('--zy', y.toFixed(1) + 'px');
+      requestAnimationFrame(() => {
+        home.classList.add(dir);
+        zoomTimer = setTimeout(endZoom, dir === 'zoom-in' ? 660 : 860);
+      });
+    };
+    // While the sky dives into the Sun it keeps drawing; it rests once the dive is over.
+    let skyMountPending = false;
+    const skyLive = on => {
+      clearTimeout(skyRestTimer);
+      if (!solar) {
+        if (on && skyMountPending) {
+          skyMountPending = false;
+          setTimeout(mountSolar, quietMotion() ? 0 : 860);
+        }
+        return;
+      }
+      if (on) { solar.setVisible(true); return; }
+      if (quietMotion()) { solar.setVisible(false); return; }
+      skyRestTimer = setTimeout(() => { if (solar && workshop(view)) solar.setVisible(false); }, 720);
+    };
+    ['pointerdown', 'keydown', 'wheel'].forEach(t => addEventListener(t, e => {
+      if (zoomTimer) endZoom();
+      // a touch on the sky itself is the sky's own listener's (it must not reach a world the visitor cannot see)
+      if (t === 'pointerdown' ? !skyEl.contains(e.target) : t === 'wheel' || !['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) samples?.skip();
+    }, { capture: true, passive: true }));
+
     const show = (v, push) => {
       const el = viewOf(v) || viewOf('home'); v = el.dataset.view;
-      const enter = v !== view;
+      const enter = v !== view, was = view;
+      if (enter && films && films.isOpen()) films.close('leave');
       view = v; home.dataset.at = v; home.dataset.mode = READ.includes(v) ? 'read' : '';
+      if (enter) {
+        hideFgNow();
+        // into the Sun for Lab, calmly back out of it; Lab <-> My Sun is the workshop's own
+        if (was && v === 'lab' && !workshop(was)) zoom('zoom-in');
+        else if (was && workshop(was) && !workshop(v)) zoom('zoom-out');
+        else endZoom();
+        demo?.enter(v);
+        skyLive(!workshop(v));
+        viewEnteredAt = performance.now();
+        el.dataset.titleAt = String(viewEnteredAt);
+        el.dataset.textAt = '0';
+      }
       el.classList.remove('is-off');
-      if (enter) { stagger(el); titles(el); texts(el); constellation(el); replay(el); }
+      if (enter) {
+        const hadRun = !!el.querySelector('.view__title svg.st.run');
+        stagger(el); titles(el); texts(el); constellation(el); replay(el, hadRun);
+        refreshPendingTitle(el);
+      }
       all.forEach(x => { const on = x === el; x.classList.toggle('is-on', on); x.inert = !on; });
+      if (enter && root.classList.contains('still')) placeStill();
+      if (enter && showSample) showSample(v);
       clearTimeout(offTimer);
-      offTimer = setTimeout(() => { all.forEach(x => { if (!x.classList.contains('is-on')) x.classList.add('is-off'); }); }, 360);
+      offTimer = setTimeout(() => {
+        all.forEach(x => { if (!x.classList.contains('is-on')) { clearRun(x); x.classList.add('is-off'); } });
+      }, 300);
       scheduleCheckScroll(el);
-      invalidateLayout();
+      invalidateLayout(false);
+      const brandLink = home.querySelector('.brand');
+      if (brandLink) { if (v === 'home') brandLink.setAttribute('aria-current', 'page'); else brandLink.removeAttribute('aria-current'); }
       home.querySelectorAll('.menu a,.worlds a').forEach(a => { if (a.dataset.view === v) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
       // While running text is read the camera eases back a little.
       if (solar) { try { solar.setScroll(READ.includes(v) ? 1 : 0); } catch (e) {} }
@@ -367,23 +1018,29 @@
       clearTimeout(wmTimer);
       if (wordmark) {
         if (v === 'home') syncWordmarkVis();
-        else wmTimer = setTimeout(() => { if (wordmark && view !== 'home') { try { wordmark.setVisible(false); } catch (e) {} } }, 360);
+        else wmTimer = setTimeout(() => { if (wordmark && view !== 'home') { try { wordmark.setVisible(false); } catch (e) {} } }, 300);
       }
       fxWake();
-      remember(v, push);
-      if (want === v) { want = null; el.tabIndex = -1; el.focus({ preventScroll: true }); }
-      else if (v === 'home' && opener) { const o = opener; opener = null; if (!document.activeElement || document.activeElement === document.body || document.activeElement.closest('.view')) o.focus({ preventScroll: true }); }
+      remember(v, push, was);
+      if (want === v) {
+        const focusTarget = el;
+        want = null;
+        requestAnimationFrame(() => { if (focusTarget.classList.contains('is-on')) { focusTarget.tabIndex = -1; focusTarget.focus({ preventScroll: true }); } });
+      } else if (v === 'home' && opener) {
+        const o = opener; opener = null;
+        requestAnimationFrame(() => { if (!document.activeElement || document.activeElement === document.body || document.activeElement.closest('.view')) o.focus({ preventScroll: true }); });
+      }
     };
     const letGo = () => { if (solar) { try { solar.releaseFocus(); } catch (e) {} } };
     /* Authentic app soundtrack (Quiet Horizon + Solar ambient bed) and A-minor UI chimes, rendered directly from the
        app's own pure-Kotlin DSP synths (assets/audio/, tools/audio/build.sh).
-       Starts softly ON by default at a cozy ~50 % level (BG_VOL = 0.25) so nobody's ears get startled; if the browser
-       blocks autoplay before interaction, the first touch/click/key smoothly fades it in (and muting stays muted).
-       When active, a pre-gain Web Audio AnalyserNode taps Quiet Horizon's full live spectrum for audio-reactive type
+       Sound only ever starts from the sound button (owner, 18.12.2026: music only when it is wanted), softly at
+       BG_VOL; nothing plays on its own, on a first touch or with a recording. Cues follow deliberate actions only. The Lab
+       transition uses the same passage synth as My Sun. When active, a pre-gain Web Audio AnalyserNode taps Quiet Horizon's full live spectrum for audio-reactive type
        and Music mode's kaleidoscope star-spectrum regardless of playback volume. */
     const sound = (() => {
       const BG_VOL = .25;
-      let on = false, wantAuto = !PREVIEW && !reducedMotion && !saveData;
+      let on = false;
       let bg = null, fadeRaf = 0, sfxExt = '', focusedPrev = null;
       let aCtx = null, gainNode = null, analyser = null, freqBuf = null, curGain = 0;
       const sfxBank = new Map();
@@ -444,8 +1101,17 @@
         };
         fadeRaf = requestAnimationFrame(step);
       };
+      const stopSfx = name => {
+        for (const [id, pool] of sfxBank) {
+          if (!name || name === id) pool.forEach(voice => voice.pause());
+        }
+      };
+      let lastCue = -Infinity;
       const playSfx = (name, vol) => {
         if (!on || document.hidden || PREVIEW) return;
+        const now = performance.now();
+        if (name !== 'sfx-passage' && now - lastCue < 140) return;
+        lastCue = now;
         try {
           let pool = sfxBank.get(name);
           if (!pool) { pool = []; sfxBank.set(name, pool); }
@@ -458,25 +1124,16 @@
         } catch (e) {}
       };
       const setBtn = v => { if (sndBtn) sndBtn.setAttribute('aria-pressed', String(v)); };
-      const disarmAuto = () => {
-        wantAuto = false;
-        removeEventListener('pointerdown', onFirstGesture, true);
-        removeEventListener('keydown', onFirstGesture, true);
-      };
-      const startBg = (ms = 1100, isAuto = false) => {
+      const startBg = (ms = 1100) => {
         if (PREVIEW || document.hidden) return;
         const a = ensureBg();
         if (aCtx && aCtx.state === 'suspended') { try { aCtx.resume(); } catch (e) {} }
         const p = a.play();
         if (p && p.then) {
           p.then(() => {
-            if (isAuto) { if (!wantAuto && !on) { a.pause(); return; } on = true; disarmAuto(); setBtn(true); }
-            if (on && !document.hidden) { ramp(BG_VOL, ms); fxWake(); }
-          }).catch(() => {
-            if (!isAuto) { on = false; setBtn(false); }
-          });
+            if (on && !document.hidden) { ramp(BG_VOL, ms); fxWake(); } else a.pause();
+          }).catch(() => { on = false; setBtn(false); });
         } else {
-          if (isAuto) { on = true; disarmAuto(); setBtn(true); }
           ramp(BG_VOL, ms); fxWake();
         }
       };
@@ -485,38 +1142,34 @@
         if (ms <= 0) { if (fadeRaf) { cancelAnimationFrame(fadeRaf); fadeRaf = 0; } setLevel(0); bg.pause(); return; }
         ramp(0, ms, () => { if (!on || document.hidden) bg.pause(); });
       };
-      const onFirstGesture = e => {
-        if (!wantAuto) { disarmAuto(); return; }
-        if (sndBtn && e && e.target && sndBtn.contains(e.target)) { disarmAuto(); return; }
-        disarmAuto();
-        on = true;
-        setBtn(true);
-        startBg(1600, false);
-      };
-      if (wantAuto) {
-        addEventListener('pointerdown', onFirstGesture, { passive: true, capture: true });
-        addEventListener('keydown', onFirstGesture, { passive: true, capture: true });
-        const bootAuto = () => setTimeout(() => { if (wantAuto && !on && !document.hidden) startBg(1800, true); }, 350);
-        if (document.readyState === 'complete') bootAuto();
-        else addEventListener('load', bootAuto, { once: true });
-      }
       if (sndBtn) {
         sndBtn.addEventListener('click', () => {
-          disarmAuto();
           on = !on;
           setBtn(on);
-          if (on) { startBg(1100, false); playSfx('sfx-tap', .16); fxWake(); }
-          else stopBg(420);
+          if (on) { startBg(1100); playSfx('sfx-tap', .1); fxWake(); }
+          else { stopSfx(); stopBg(160); }
         });
       }
       document.addEventListener('visibilitychange', () => {
         if (!on) return;
-        if (document.hidden) stopBg(180);
-        else startBg(700, false);
+        if (document.hidden) { stopSfx(); stopBg(0); }
+        else startBg(700);
       });
-      addEventListener('pagehide', () => stopBg(0));
+      addEventListener('pagehide', () => { stopSfx(); stopBg(0); });
+      // The drawer can skip or cancel its flight. Its synthetic navigation click
+      // must not play it twice. Drawing, scrolling and wheel inertia stay quiet.
+      home.addEventListener('labpassage', e => {
+        if (e.detail) playSfx('sfx-passage', .43);
+        else stopSfx('sfx-passage');
+      });
+      home.addEventListener('click', e => {
+        if (e.target.closest('.fx-pick, .axes button:enabled, .prev-shot, .next-shot')) playSfx('sfx-tap', .085);
+        else if (e.target.closest('a.go[data-view="lab"], .brush-home')) playSfx('sfx-focus', .105);
+        else if (e.target.closest('.feature-close, .fx-close')) playSfx('sfx-release', .095);
+      }, true);
       // 8 logarithmic frequency slices across Quiet Horizon's warm harmonic range (~40 Hz .. 7 kHz)
       const BIN_RANGES = [[1, 2], [2, 4], [4, 6], [6, 9], [9, 13], [13, 19], [19, 28], [28, 42]];
+      const sampleRes = { bass: 0, mid: 0, high: 0, live: true };
       const sample = out => {
         if (!on || !analyser || !freqBuf || !bg || bg.paused || curGain < .01) return null;
         analyser.getByteFrequencyData(freqBuf);
@@ -533,16 +1186,16 @@
           else if (b < 5) mid += v;
           else high += v;
         }
-        return { bass: bass * .5, mid: mid / 3, high: high / 3, live: true };
+        sampleRes.bass = bass * .5; sampleRes.mid = mid / 3; sampleRes.high = high / 3;
+        return sampleRes;
       };
       return {
         isOn: () => on && !!bg && !bg.paused,
         time: () => (on && bg && !bg.paused && Number.isFinite(bg.currentTime) ? bg.currentTime : null),
         sample,
-        tap: () => playSfx('sfx-tap', .15),
         focus: key => {
-          if (key && key !== focusedPrev) playSfx('sfx-focus', .20);
-          else if (!key && focusedPrev) playSfx('sfx-release', .18);
+          if (key && key !== focusedPrev) playSfx('sfx-focus', .12);
+          else if (!key && focusedPrev) playSfx('sfx-release', .1);
           focusedPrev = key || null;
         },
       };
@@ -552,28 +1205,48 @@
     home.addEventListener('click', e => {
       const a = e.target.closest('a[data-view]'); if (!a || !home.contains(a)) return;
       e.preventDefault();
-      sound.tap();
       const v = a.dataset.view === view ? 'home' : a.dataset.view;
       if (e.detail === 0 && v !== 'home') { want = v; opener = a; }   // Enter, not a tap
       // the sky flies there and reports it; a place it cannot fly to (Planet Six) opens its view directly
       if (solar && (SITE.worlds.some(w => w.id === v) || REPORTED.includes(v)) && solar.focus) { try { if (solar.focus(v) !== false) return; } catch (e) {} }
       letGo(); show(v, true);
     });
-    addEventListener('keydown', e => { if (e.key === 'Escape' && view !== 'home') { letGo(); show('home'); } });
+    addEventListener('keydown', e => {
+      if (e.key !== 'Escape') return;
+      if (home.classList.contains('menu-open')) { setMenu(false); menuToggle.focus(); }
+      else if (films && films.isOpen()) films.close(true);   // a recording closes before its world
+      else if (view !== 'home') { letGo(); show('home'); }
+    });
     // Back, Forward and an address typed with #app, #hand or #studio
     addEventListener('popstate', () => {
       pushed = !!(history.state && history.state.km);
+      if (films && films.onPop()) return;   // Back closed a recording; the world stays
       // the language shown stays; the address says it (an entry from before a language switch does not)
       if (!PREVIEW) { try { history.replaceState(history.state, '', withLang(location.href, page.dataset.lang)); } catch (e) {} }
       const h = location.hash.slice(1), v = READ.includes(h) ? h : 'home';
       if (v !== view) { letGo(); show(v); }
     });
-    // Language: a title in the other language comes alive cleanly when switched.
-    document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => { sound.tap(); const el = viewOf(view); if (el) { stagger(el); titles(el); texts(el); constellation(el); replay(el); checkScroll(el); } invalidateLayout(); fxWake(); prepareAll(); }));
+    // Language: single deduplicated listener (ignores clicking the active language).
+    langListeners.push(() => {
+      hideFgNow();
+      const el = viewOf(view);
+      if (el) {
+        viewEnteredAt = performance.now();
+        el.dataset.titleAt = String(viewEnteredAt);
+        el.dataset.textAt = '0';
+        stagger(el); titles(el); texts(el); constellation(el); replay(el, true);
+        refreshPendingTitle(el);
+        scheduleCheckScroll(el);
+      }
+      invalidateLayout(true);
+      fxWake();
+      prepareAll();
+    });
 
     /* The model reports what it holds: a world or another place by its key when it takes it, null when it lets go.
        Its view shows for exactly as long as it is held. */
     const onFocus = key => {
+      if (workshop(view)) return;
       sound.focus(key);
       if (key) { show(viewOf(String(key)) ? String(key) : READ.includes(view) ? view : 'home'); return; }
       if (!READ.includes(view)) show('home');
@@ -582,13 +1255,16 @@
     /* The still is the first paint and the fallback. solarScale is the bundle's own framing rule (API.md, slot): the CSS
        px per model unit on a canvas w x h at setScroll(p); with centerX it is that of a canvas 2 x centerX x w wide. */
     const ZOOM = [[.46, 1.05], [.52, 1.15], [.65, 1.40], [.80, 1.62], [1.05, 1.68], [1.30, 1.56], [1.67, 1.48], [2.00, 1.43], [2.54, 1.33]];
-    const restZoom = a => {
+    const sourceZoom = a => {
       let k = ZOOM.findIndex(z => z[0] >= a); k = k < 0 ? ZOOM.length - 1 : Math.max(k, 1);
       const [a0, z0] = ZOOM[k - 1], [a1, z1] = ZOOM[k];
       return Math.min(3.25, Math.max(.42, z0 + (z1 - z0) * (a - a0) / (a1 - a0)));
     };
-    const solarScale = (w, h, p = 0) => {
-      const zoom = restZoom(w / h);
+    // A band-shaped phone puts the lead beneath the orbit instead of next to it.
+    // Leave room above it even when the browser toolbar is expanded.
+    const restZoom = a => sourceZoom(a) * (a < 1.25 ? 1 - .18 * Math.min(1, Math.max(0, (a - .67) / .31)) : 1);
+    const solarScale = (w, h, p = 0, source = false) => {
+      const zoom = (source ? sourceZoom : restZoom)(w / h);
       const s = Math.min(w, h) / Math.max(w, h), blend = r => (1 + r ** 8) ** .125;
       return Math.min(w, h) * zoom * (1 - .18 * p) / (1.5 * 20 / 9 * s * blend(.45) / blend(s));
     };
@@ -614,17 +1290,60 @@
        460 x 1000 at the centre (grown 5 %), the band one on 900 x 900 at the centre with restOffsetY, and the wide
        ones at centerX. It is laid with its model centre on the live one's at the slot scale and covers the sky. */
     const sky = home.querySelector('.sky'), still = sky.querySelector('img');
+    const worldNav = home.querySelector('.worlds');
+    // Centre and radius in the two original Android stills, in reference pixels.
+    // No-WebGL world links can focus a real planet without another asset or animation.
+    const stillBodies = {
+      band: { size:[360,360], earth:[179,230,21], pandora:[248,125,14], voltara:[231,192,21], inkari:[73,119,18], jolla:[239,261,24] },
+      tall: { size:[322,700], earth:[166,390,19], pandora:[236,301,13], voltara:[226,359,17], inkari:[66,251,18], jolla:[243,396,14] }
+    };
     const placeStill = () => {
       const m = /bleed-(\w+)-(\d+)x(\d+)-2x/.exec(still.currentSrc || ''), W = sky.clientWidth, H = sky.clientHeight;
       if (!m || !W || !H) return;
       const isUpright = m[1] === 'tall' || m[1] === 'band';
       const grow = m[1] === 'tall' ? 1.05 : 1, cx = isUpright ? .5 : CX, sw = m[2] / grow, sh = m[3] / grow;
       const p = READ.includes(view) && !wide() ? 1 : 0;
-      const k = solarScale(2 * cx * W, H, p) / solarScale(2 * cx * sw, sh);
+      const k = solarScale(2 * cx * W, H, p) / solarScale(2 * cx * sw, sh, 0, true);
       let w = grow * sw * k, h = grow * sh * k; const c = Math.max(1, W / w, H / h); w *= c; h *= c;
       const dy = m[1] === 'band' ? sunShiftY(W, H, restOffsetYFor(W, H), p) - sunShiftY(sw, sh, -.14) * (h / (grow * sh)) : 0;
-      const st = Math.max(H - h, Math.min(0, H / 2 - h / 2 + dy));
-      [['--sl', cx * W - cx * w], ['--st', st], ['--sw', w], ['--sh', h]].forEach(([n, v]) => sky.style.setProperty(n, v.toFixed(1) + 'px'));
+      let st = Math.max(H - h, Math.min(0, H / 2 - h / 2 + dy));
+      const reading = READ.includes(view);
+      const fallback = root.classList.contains('still');
+      const fit = fallback && isUpright && !workshop(view);
+      const target = stillBodies[m[1]];
+      const planet = fit && target?.[view];
+      let left = cx * W - cx * w;
+      still.toggleAttribute('data-fitted', fit);
+      still.toggleAttribute('data-planet', !!planet);
+      if (fit) {
+        const active = viewOf(view) || viewOf('home');
+        const top = (reading ? active.querySelector('.view__title') : worldNav).getBoundingClientRect().bottom + 8;
+        const bottom = active.querySelector('.view__text').getBoundingClientRect().top - 6;
+        const room = Math.max(1, bottom - top);
+        if (planet) {
+          const [x,y,r] = planet, [iw,ih] = target.size;
+          const radius = Math.max(1, Math.min(96, .21 * W, room * .29));
+          const scale = radius / r;
+          w = iw * scale; h = ih * scale;
+          left = W / 2 - x * scale;
+          st = top + room / 2 - y * scale;
+          still.style.setProperty('--disc', radius + 'px at ' + x * scale + 'px ' + y * scale + 'px');
+        } else {
+          // Original bounds of the body silhouettes on each poster.
+          const [north,south] = m[1] === 'band' ? [.27, .80] : [.32, .61];
+          h = Math.min(h, room / (south - north));
+          w = h * sw / sh;
+          left = (W - w) / 2;
+          st = top + room / 2 - h * (north + south) / 2;
+        }
+      } else if (isUpright && m[1] === 'band' && w > 0) {
+        // Match the live framing until the engine is ready, without stretching
+        // the first frame back out to the viewport width.
+        w = grow * sw * k; h = grow * sh * k;
+        left = (W - w) / 2;
+        st = (H - h) / 2 + sunShiftY(W,H,restOffsetYFor(W,H),p) - sunShiftY(sw,sh,-.14) * k;
+      }
+      [['--sl', left], ['--st', st], ['--sw', w], ['--sh', h]].forEach(([n, v]) => sky.style.setProperty(n, v.toFixed(1) + 'px'));
     };
     still.addEventListener('load', placeStill);
     if ('ResizeObserver' in window) new ResizeObserver(placeStill).observe(sky);
@@ -636,6 +1355,12 @@
     const skyIds = new Set();
     const clearSkyTap = () => { skyIds.clear(); down = null; };
     const dropSkyPtr = e => { skyIds.delete(e.pointerId); if (down && down.id === e.pointerId) down = null; };
+    sky.addEventListener('pointermove', e => {
+      if (down && e.pointerId === down.id && Math.hypot(e.clientX-down.x,e.clientY-down.y)>14) {
+        home.classList.add('turned');
+        lastTurn = performance.now();
+      }
+    }, {passive:true});
     sky.addEventListener('pointerdown', e => {
       if (e.pointerType === 'mouse') skyIds.clear();
       skyIds.add(e.pointerId);
@@ -662,6 +1387,8 @@
     ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { lastInput = performance.now(); }, { passive: true, capture: true }));
     const mountSolar = () => {
       if (solar || !window.KchoalSolar) return;
+      // On direct Lab links avoid compiling a hidden sky in the middle of the first stroke.
+      if (workshop(view)) { skyMountPending = true; return; }
       try {
         // Cinematic 3D start framing: closer camera inside the outer orbits so foreground worlds sweep dramatically
         // past the lens while the text corridor stays completely clear (wide/band: -16°/34°; tall phone: +4°/34°).
@@ -672,9 +1399,11 @@
         const isFirefox = /Firefox/i.test(navigator.userAgent);
         const maxPixels = desktop ? 4_800_000 : 2_400_000;
         const drawAhead = !(desktop || isFirefox);
-        const forcedPacing = Math.max(0, Math.min(8, Number(new URLSearchParams(location.search).get('pacing')) | 0));
+        const qs = new URLSearchParams(location.search);
+        const forcedPacing = Math.max(0, Math.min(8, Number(qs.get('pacing')) | 0));
+        const statsOn = qs.has('stats');
         mountedShape = shapeKey();
-        solar = window.KchoalSolar.mount(canvas, { reducedMotion, freeTurn: true, focusClose: true, wheelZoom: true, maxPixels, restZoom, restOffsetY, drawAhead, startFast: true, ...(forcedPacing ? { pacing: forcedPacing } : {}), ...(desktop ? { mouseSmooth: true } : {}), startYaw, startPitch, centerX, focusInsetTop, onReady: () => { root.classList.add('live'); root.classList.remove('still'); invalidateLayout(); whenCalm(mountWordmark); whenCalm(() => { prefetch(); prepareAll(); }); }, onFocus, onFrame: (info, gl) => { lastBodies = info; return onSolarFrame(info, gl); } });
+        solar = window.KchoalSolar.mount(canvas, { reducedMotion, freeTurn: true, focusClose: true, wheelZoom: true, highPerf: desktop, fences: statsOn, maxPixels, restZoom, restOffsetY, drawAhead, startFast: true, ...(forcedPacing ? { pacing: forcedPacing } : {}), ...(desktop ? { mouseSmooth: true } : {}), startYaw, startPitch, centerX, focusInsetTop, onReady: () => { root.classList.add('live'); root.classList.remove('still'); invalidateLayout(); whenCalm(mountWordmark); setTimeout(() => whenCalm(() => { prefetch(); prepareAll(); }, 700), 450); }, onFocus, onFrame: (info, gl) => { lastBodies = info; return onSolarFrame(info, gl); } });
         if (READ.includes(view)) solar.setScroll(1);
       } catch (e) { solar = null; root.classList.remove('live'); stillOnly(); }   // no WebGL2: the still stays
     };
@@ -698,13 +1427,13 @@
     const mountWordmark = () => {
       if (wordmark || reducedMotion || !wmCanvas || !window.KchoalSolar || !window.KchoalSolar.wordmark) return;
       try {
-        wordmark = window.KchoalSolar.wordmark(wmCanvas, { reducedMotion, maxDpr: desktop ? 2 : 1.5, onReady: () => { wmBox.classList.add('is-live'); invalidateLayout(); } });
+        wordmark = window.KchoalSolar.wordmark(wmCanvas, { reducedMotion, startFast: true, highPerf: desktop, maxDpr: desktop ? 2 : 1.5, onReady: () => { wmBox.classList.add('is-live'); invalidateLayout(); } });
         syncWordmarkVis();
       } catch (e) { wordmark = null; wmBox.classList.remove('is-live'); }   // no WebGL2: the still stays
     };
-    const whenCalm = fn => {
-      const go = () => { if (performance.now() - lastInput < 500) setTimeout(go, 300); else fn(); };
-      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 1500 }); else setTimeout(go, 200);
+    const whenCalm = (fn, minQuiet = 500) => {
+      const go = () => { if (performance.now() - lastInput < minQuiet) setTimeout(go, 320); else fn(); };
+      if ('requestIdleCallback' in window) requestIdleCallback(go, { timeout: 2200 }); else setTimeout(go, 220);
     };
     // Leaving the page releases the GL context. Coming back from the browser's page cache starts on the still again
     // and mounts on a fresh canvas, since a disposed one cannot be reused.
@@ -745,25 +1474,50 @@
        once. Without the sky (no WebGL2, data saver, a failed load) the still cannot be tapped: the five
        worlds then show as links instead of the hint. */
     // The five worlds' titles and sentences first, in the language shown; their effect names follow with prepareAll.
-    const prefetch = () => SITE.worlds.forEach(w => {
-      fetchSvg(`assets/st/w-${w.id}.svg`); fetchSvg(`assets/st/t-world-${w.id}-${page.dataset.lang}.svg`);
-    });
-    const stillOnly = () => { root.classList.add('still'); prepareAll(); };
+    const prefetch = () => {
+      const l = page.dataset.lang || 'en';
+      // Warm raw SVG text in RAM for menu views, worlds & Solar places (Sun, Planet Six...) with ZERO DOMParser stalls.
+      [...READ, ...REPORTED].forEach(v => {
+        const el = viewOf(v);
+        if (!el) return;
+        el.querySelectorAll('.view__title img.st').forEach(t => { if (shown(t)) { const s = t.getAttribute('src') || t.dataset.src; if (s) prefetchSvg(s); } });
+        shownTexts(el).forEach(t => prefetchSvg(`assets/st/${t.dataset.st}.svg`));
+      });
+      SITE.worlds.forEach(w => {
+        prefetchSvg(`assets/st/w-${w.id}.svg`); prefetchSvg(`assets/st/t-world-${w.id}-${l}.svg`);
+      });
+    };
+    let posterObserver;
+    const stillOnly = () => {
+      root.classList.add('still');
+      if (!posterObserver && 'ResizeObserver' in window) {
+        posterObserver = new ResizeObserver(placeStill);
+        posterObserver.observe(worldNav);
+        views.querySelectorAll('.view__title,.view__text').forEach(el => posterObserver.observe(el));
+      }
+      placeStill();
+      prepareAll();
+    };
     const engine = PREVIEW ? '' : SITE.engine;
     // The bundle is fetched at once, beside the page's images, so the sky does not wait for them and then for itself;
     // Solar mounts first (sliced async settle) and mounts Wordmark once live, so nothing freezes mid-fade.
     const loaded = new Promise(r => { if (document.readyState === 'complete') r(); else addEventListener('load', r, { once: true }); });
-    const mount = () => { whenCalm(mountSolar); };
+    const mount = () => { requestAnimationFrame(() => setTimeout(mountSolar, 0)); };
     if (window.KchoalSolar) loaded.then(mount);
     else if (!engine || !('WebGL2RenderingContext' in window) || (navigator.connection && navigator.connection.saveData)) loaded.then(stillOnly);
     else import(new URL(engine, document.baseURI).href).then(() => loaded).then(mount).catch(stillOnly);
 
+    /* Shared live audio-dance state so onSolarFrame reads title/line wave offsets in O(1) with 0 getComputedStyle calls. */
+    const danceState = { titleY: 0, titleScale: 1, lineAvgY: 0 };
+
     /* Living light atmosphere (#kchoal-fx & audio-reactive Sternenschrift):
        1) When Quiet Horizon plays (or on #music), the Sternenschrift titles and words themselves softly breathe, glow
-          and ripple to the live frequency bands via GPU-only CSS transforms (zero extra bars or canvas clutter).
+          and ripple to the live frequency bands at full native display refresh rate (60-240 Hz) with continuous subpixel
+          GPU transforms (zero 30 Hz throttle, zero 0.5 px stepping, zero extra bars or canvas clutter).
        2) On fine-pointer desktops (hover only — never during drag or on touch), zero-lag Sternenschrift star particles
-          sparkle right from the live cursor tip and fade out organically with fleeting constellation threads.
-       #kchoal-fx stays display:none (zero compositor layer, 0 ms CPU) on touch devices and whenever idle. */
+          sparkle right from the live cursor tip and fade out organically with fleeting constellation threads, while
+          hovering any clickable planet/Sun/Planet Six smoothly switches the cursor to cur-pointer.svg.
+       #kchoal-fx stays display:none on touch devices and after 1.5 s idle (dirty-rect cleared while active). */
     const fxCanvas = document.getElementById('kchoal-fx');
     if (fxCanvas && !reducedMotion) {
       const ctx = fxCanvas.getContext('2d', { alpha: true });
@@ -782,6 +1536,11 @@
           sun: ['#ffcf70', '#ff9a52', '#fff0c8'],
           planet_six: ['#ffe2b4', '#a8b8ff', '#ff9e66'],
         };
+        const hexRgb = hex => {
+          const n = parseInt(hex.slice(1), 16);
+          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+        };
+        const PALETTES_RGB = Object.fromEntries(Object.entries(PALETTES).map(([k, list]) => [k, list.map(hex => ({ hex, rgb: hexRgb(hex) }))]));
         const sprites = new Map();
         const spriteFor = hex => {
           if (sprites.has(hex)) return sprites.get(hex);
@@ -796,73 +1555,116 @@
           c.closePath(); c.fill();
           sprites.set(hex, s); return s;
         };
-        const hexRgb = hex => {
-          const n = parseInt(hex.slice(1), 16);
-          return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
-        };
-        let fxScale = 1;
-        let fw = 0, fh = 0, raf = 0, lastT = 0, lastDanceT = 0, musicAmt = 0, liveAmt = 0, shownFx = false, tapStart = null;
-        let lx = -999, ly = -999, stepCarry = 0, spawnSeq = 0;
+        let fxScale = 1, fxSized = false;
+        let fw = 0, fh = 0, raf = 0, lastT = 0, musicAmt = 0, liveAmt = 0, shownFx = false, idleHideAt = 0, tapStart = null;
+        let lx = -999, ly = -999, stepCarry = 0, spawnSeq = 0, hoverBody = false;
+        let dirtyMinX = 0, dirtyMinY = 0, dirtyMaxX = 0, dirtyMaxY = 0, hasDirty = false;
         const pts = [], activePtrs = new Set();
-        const rawBands = new Float32Array(8), smoothBands = new Float32Array(8);
+        const rawBands = new Float32Array(8), midBands = new Float32Array(8), smoothBands = new Float32Array(8);
         let dancedNodes = [], dancedTitle = null, dancedView = '', dancedLang = '', dancedDirty = true;
         let invalidateDance = () => { dancedDirty = true; };
         const resetDance = () => {
           if (dancedTitle) { dancedTitle.style.translate = ''; dancedTitle.style.scale = ''; dancedTitle = null; }
           if (dancedNodes.length) { for (let i = 0; i < dancedNodes.length; i++) dancedNodes[i].style.translate = ''; dancedNodes = []; }
-          dancedView = ''; dancedLang = ''; dancedDirty = true; lastDanceT = 0;
+          danceState.titleY = 0; danceState.titleScale = 1; danceState.lineAvgY = 0;
+          dancedView = ''; dancedLang = ''; dancedDirty = true;
         };
         const setFxShown = on => {
           if (shownFx === on) return;
           shownFx = on;
           fxCanvas.style.display = on ? 'block' : 'none';
         };
+        const clearDirtyFx = () => {
+          if (!hasDirty || !fw || !fh) return;
+          const x0 = Math.max(0, Math.floor(dirtyMinX)), y0 = Math.max(0, Math.floor(dirtyMinY));
+          const x1 = Math.min(fw, Math.ceil(dirtyMaxX)), y1 = Math.min(fh, Math.ceil(dirtyMaxY));
+          if (x1 > x0 && y1 > y0) ctx.clearRect(x0, y0, x1 - x0, y1 - y0);
+          hasDirty = false;
+        };
+        const setHoverBody = on => {
+          if (hoverBody === on) return;
+          hoverBody = on;
+          sky.classList.toggle('is-hover-body', on);
+        };
         const resetCursorEmit = () => { lx = -999; ly = -999; stepCarry = 0; };
         const stopAllFx = () => {
           if (raf) { cancelAnimationFrame(raf); raf = 0; }
-          pts.length = 0; resetCursorEmit(); resetDance(); lastT = 0;
+          pts.length = 0; resetCursorEmit(); resetDance(); setHoverBody(false); lastT = 0; idleHideAt = 0;
           if (fw && fh) ctx.clearRect(0, 0, fw, fh);
+          hasDirty = false;
           setFxShown(false);
         };
         const resizeFx = () => {
+          if (!fxSized) return;
           fw = home.clientWidth || innerWidth; fh = home.clientHeight || innerHeight;
-          // Cap 2D cursor-star canvas at ~2 MP so 1440p/4K desktops never clear an 8 MP canvas on mouse move.
-          fxScale = Math.max(.75, Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2_000_000 / Math.max(1, fw * fh))));
+          // True 2 MP ceiling (no .75 floor that would push 4K to 4.7 MP).
+          fxScale = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(2_000_000 / Math.max(1, fw * fh)));
           fxCanvas.width = Math.max(1, Math.round(fw * fxScale));
           fxCanvas.height = Math.max(1, Math.round(fh * fxScale));
           ctx.setTransform(fxScale, 0, 0, fxScale, 0, 0);
+          hasDirty = false;
         };
-        if (desktop) {
+        const ensureFxSized = () => {
+          if (fxSized) return;
+          fxSized = true;
           resizeFx();
-          if ('ResizeObserver' in window) new ResizeObserver(resizeFx).observe(home);
-        }
-        const curPalette = () => PALETTES[view] || PALETTES.home;
-        const pickCol = () => { const p = curPalette(); return p[(Math.random() * p.length) | 0]; };
+        };
+        if (desktop && 'ResizeObserver' in window) new ResizeObserver(resizeFx).observe(home);
+        if (mqReduced.addEventListener) mqReduced.addEventListener('change', e => {
+          reducedMotion = e.matches;
+          if (reducedMotion) stopAllFx();
+        });
+        const isOverTextUi = (x, y) => {
+          const boxes = getActiveBoxes();
+          if (!boxes) return false;
+          for (let i = 0; i < boxes.length; i++) {
+            const b = boxes[i].b;
+            if (x >= b[0] - 10 && x <= b[2] + 10 && y >= b[1] - 10 && y <= b[3] + 10) return true;
+          }
+          return false;
+        };
+        const pickCol = () => { const p = PALETTES_RGB[view] || PALETTES_RGB.home; return p[(Math.random() * p.length) | 0]; };
         // App effect rule: never ring-buffer cut off living tail particles ("snake eating its tail").
         // Always spawn smoothly at the live tip and let every star naturally fade out (ausklingen).
-        const spawnStar = (x, y, vx, vy, r, life, anchor, col) => {
-          const c = col || pickCol();
+        const spawnStar = (x, y, vx, vy, r, life, anchor, colObj) => {
+          if (reducedMotion) return;
+          ensureFxSized();
+          const c = colObj || pickCol();
           pts.push({
             x, y, vx, vy, r, life, max: life,
-            anchor: !!anchor, col: c, rgb: hexRgb(c),
+            anchor: !!anchor, col: c.hex, rgb: c.rgb,
             twF: 7 + Math.random() * 10, twP: Math.random() * Math.PI * 2,
           });
+          idleHideAt = 0;
           fxWake();
+        };
+        // Music's lead-in: one ring of stars per beat, beating outward from the spot where the recording will play.
+        // Every other star is an anchor, so the ring is drawn as a constellation that opens and fades.
+        fxRing = (x, y, size, k) => {
+          if (reducedMotion || document.hidden) return;
+          // each star drifts about a tenth of the stage outward (the particles' drag carries it ~17x its speed)
+          const n = 18, r0 = size * (.17 + .05 * k), sp = size * .0058, pal = PALETTES_RGB.music;
+          for (let i = 0; i < n; i++) {
+            const a = (i + (k % 2) * .5) / n * Math.PI * 2;
+            spawnStar(x + Math.cos(a) * r0, y + Math.sin(a) * r0, Math.cos(a) * sp, Math.sin(a) * sp,
+              i % 3 ? 6 : 8.6, .9 + .06 * k, true, pal[(i + 2 * k) % pal.length]);
+          }
         };
         // On press/drag: stop spawning new hover particles and let existing stars gently fade out (ausklingen),
         // while keeping Music mode's aurora waves smoothly alive without ever blinking out.
         addEventListener('pointerdown', e => {
           activePtrs.add(e.pointerId);
-          tapStart = e.pointerType === 'mouse' ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+          tapStart = (e.pointerType === 'mouse' && e.target === canvas) ? { x: e.clientX, y: e.clientY, t: e.timeStamp } : null;
+          setHoverBody(false);
           resetCursorEmit();
         }, { passive: true, capture: true });
         const releaseSky = e => {
           if (e && e.pointerId != null) activePtrs.delete(e.pointerId); else activePtrs.clear();
           const ts = tapStart; tapStart = null;
-          if (desktop && !document.hidden && e && e.type === 'pointerup' && ts && Math.hypot(e.clientX - ts.x, e.clientY - ts.y) <= 8 && e.timeStamp - ts.t <= 400) {
-            for (let i = 0; i < 8; i++) {
-              const a = (i / 8) * Math.PI * 2 + Math.random() * .28, sp = .55 + Math.random() * .85;
-              spawnStar(e.clientX, e.clientY, Math.cos(a) * sp, Math.sin(a) * sp, (i % 2 === 0 ? 7.5 : 4.8) + Math.random() * 3.5, .62 + Math.random() * .32, i % 2 === 0);
+          if (desktop && !reducedMotion && !document.hidden && e && e.type === 'pointerup' && e.target === canvas && ts && !isOverTextUi(e.clientX, e.clientY) && Math.hypot(e.clientX - ts.x, e.clientY - ts.y) <= 8 && e.timeStamp - ts.t <= 400) {
+            for (let i = 0; i < 5; i++) {
+              const a = (i / 5) * Math.PI * 2 + Math.random() * .34, sp = .50 + Math.random() * .75;
+              spawnStar(e.clientX, e.clientY, Math.cos(a) * sp, Math.sin(a) * sp, (i % 2 === 0 ? 5.8 : 3.8) + Math.random() * 2.4, .58 + Math.random() * .28, i % 2 === 0);
             }
           }
           if (view === 'music' || musicAmt > .002 || pts.length) fxWake();
@@ -871,52 +1673,81 @@
         addEventListener('pointercancel', releaseSky, { passive: true, capture: true });
         addEventListener('blur', () => { activePtrs.clear(); tapStart = null; resetCursorEmit(); if (view !== 'music' && musicAmt <= .002 && !pts.length) stopAllFx(); });
         if (desktop) {
+          const isOverSkyBody = (x, y) => {
+            const b = lastBodies;
+            if (!b || b.armed) return false;
+            if (b.planets) {
+              for (let i = 0; i < b.planets.length; i++) {
+                const p = b.planets[i];
+                if (!p || p.r < 2) continue;
+                const rr = Math.max(p.r + 14, 24);
+                const dx = x - p.x, dy = y - p.y;
+                if (dx * dx + dy * dy <= rr * rr) return true;
+              }
+            }
+            if (b.sun && b.sun.r >= 2) {
+              const rr = Math.max(b.sun.r * 1.35, 24);
+              const dx = x - b.sun.x, dy = y - b.sun.y;
+              if (dx * dx + dy * dy <= rr * rr) return true;
+            }
+            if (b.planetSix && b.planetSix.shadowR >= 3) {
+              const rr = Math.max(b.planetSix.shadowR * 2.6, 22);
+              const dx = x - b.planetSix.x, dy = y - b.planetSix.y;
+              if (dx * dx + dy * dy <= rr * rr) return true;
+            }
+            return false;
+          };
           const emitAlong = (x, y) => {
+            if (isOverTextUi(x, y)) { resetCursorEmit(); return; }
             if (lx < -500) { lx = x; ly = y; return; }
             const dx = x - lx, dy = y - ly, d = Math.hypot(dx, dy);
             if (d < 1.5) return;
-            // Sub-sample along the live cursor path with gentle speed-adaptive spacing -> 0 ms lag, never stops spawning
-            const step = Math.min(28, 15 + d * .06), ux = dx / d, uy = dy / d;
-            let pos = step - stepCarry;
-            while (pos <= d) {
+            // Sub-sample along the live cursor path with finer, quieter spacing; keep last 6 stars on fast sweeps.
+            const step = Math.min(32, 19 + d * .055), ux = dx / d, uy = dy / d;
+            let pos = step - Math.min(stepCarry, step), spawned = 0;
+            if (d - pos >= 6 * step) pos += (Math.floor((d - pos) / step) - 5) * step;
+            while (pos <= d && spawned < 6) {
               const sx = lx + ux * pos, sy = ly + uy * pos;
-              const isAnchor = (++spawnSeq % 3) === 0;
-              const spread = isAnchor ? 9 : 14;
-              const drift = isAnchor ? .28 : .48;
-              spawnStar(
-                sx + (Math.random() - .5) * spread,
-                sy + (Math.random() - .5) * spread,
-                ux * .15 + (Math.random() - .5) * drift,
-                uy * .15 + (Math.random() - .5) * drift - .06,
-                isAnchor ? (7.6 + Math.random() * 3.8) : (4.0 + Math.random() * 2.8),
-                isAnchor ? (.76 + Math.random() * .32) : (.52 + Math.random() * .28),
-                isAnchor,
-              );
+              if (!isOverTextUi(sx, sy)) {
+                const isAnchor = (++spawnSeq % 3) === 0;
+                const spread = isAnchor ? 7 : 11;
+                const drift = isAnchor ? .24 : .42;
+                spawnStar(
+                  sx + (Math.random() - .5) * spread,
+                  sy + (Math.random() - .5) * spread,
+                  ux * .13 + (Math.random() - .5) * drift,
+                  uy * .13 + (Math.random() - .5) * drift - .05,
+                  isAnchor ? (5.8 + Math.random() * 3.0) : (3.0 + Math.random() * 2.0),
+                  isAnchor ? (.70 + Math.random() * .28) : (.46 + Math.random() * .24),
+                  isAnchor,
+                );
+              }
               pos += step;
+              spawned++;
             }
-            stepCarry = Math.max(0, d - (pos - step));
+            stepCarry = Math.max(0, d - (pos - step)) % step;
             lx = x; ly = y;
           };
           addEventListener('pointermove', e => {
             if (e.pointerType === 'mouse' && !(e.buttons & 1) && activePtrs.size) activePtrs.clear();
-            if (document.hidden || activePtrs.size || e.pointerType !== 'mouse' || (e.buttons & 1)) {
+            if (reducedMotion || document.hidden || activePtrs.size || e.pointerType !== 'mouse' || e.buttons !== 0 || e.target !== canvas) {
+              setHoverBody(false);
               resetCursorEmit(); return;
             }
+            setHoverBody(isOverSkyBody(e.clientX, e.clientY));
             const list = e.getCoalescedEvents ? e.getCoalescedEvents() : null;
             if (list && list.length) { for (let i = 0; i < list.length; i++) emitAlong(list[i].clientX, list[i].clientY); }
             else emitAlong(e.clientX, e.clientY);
           }, { passive: true });
-          document.addEventListener('mouseleave', resetCursorEmit);
+          document.addEventListener('mouseleave', () => { setHoverBody(false); resetCursorEmit(); });
         }
-        /* Audio-reactive Sternenschrift typography: moves whole lines (.lede .ln, 1-4 layers instead of 25-45 SVG
-           words) at 30 Hz rounded to 0.5 px — slashes compositor layers on #music from ~113 to ~12 and cuts style recalc. */
+        /* Audio-reactive Sternenschrift typography: focuses motion on Music mode and gently breathes the wordmark
+           so readable editorial paragraphs stay pixel-sharp outside #music. */
         const prevInvalidate = invalidateLayout;
         invalidateLayout = () => { prevInvalidate(); invalidateDance(); };
         const updateMusicalType = (t, bass, mid, strength) => {
           const active = viewOf(view);
-          if (!active || strength <= .01) { resetDance(); return; }
-          if (t - lastDanceT < .032 && !dancedDirty && dancedView === view) return;
-          lastDanceT = t;
+          if (!active || strength <= .005 || reducedMotion) { resetDance(); return; }
           const lang = page.dataset.lang || 'en';
           if (dancedDirty || dancedView !== view || dancedLang !== lang) {
             const nextTitle = active.querySelector('.view__title');
@@ -924,32 +1755,44 @@
               if (dancedTitle) { dancedTitle.style.translate = ''; dancedTitle.style.scale = ''; }
               dancedTitle = nextTitle;
             }
-            const nextLines = [...active.querySelectorAll('.lede .ln')].filter(ln => {
-              const p = ln.closest('[lang]'); return !p || p.getAttribute('lang') === lang;
-            });
+            const nextLines = view === 'music'
+              ? [...active.querySelectorAll('.lede .ln')].filter(ln => {
+                  const p = ln.closest('[lang]'); return !p || p.getAttribute('lang') === lang;
+                })
+              : [];
             if (dancedNodes.length && dancedNodes[0] !== nextLines[0]) {
               for (let i = 0; i < dancedNodes.length; i++) dancedNodes[i].style.translate = '';
             }
             dancedNodes = nextLines;
             dancedView = view;
             dancedLang = lang;
-            dancedDirty = nextLines.length === 0;
+            dancedDirty = view === 'music' && nextLines.length === 0;
           }
           const isMusicView = view === 'music';
-          const ampTitle = (isMusicView ? 1.15 : .58) * strength;
+          const ampTitle = (isMusicView ? .78 : view === 'home' ? .28 : .12) * strength;
           if (dancedTitle) {
-            const lift = Math.round(-(bass * 3.6 + mid * 1.6) * ampTitle * 2) / 2;
+            const lift = -(bass * 3.8 + mid * 1.7) * ampTitle;
             const sc = 1 + (bass * .038 + mid * .014) * ampTitle;
-            dancedTitle.style.translate = `0 ${lift}px`;
-            dancedTitle.style.scale = sc.toFixed(3);
+            danceState.titleY = lift;
+            danceState.titleScale = sc;
+            dancedTitle.style.translate = `0 ${lift.toFixed(3)}px`;
+            dancedTitle.style.scale = sc.toFixed(5);
+          } else {
+            danceState.titleY = 0;
+            danceState.titleScale = 1;
           }
-          const ampLine = (isMusicView ? 3.0 : 1.8) * strength;
-          for (let i = 0; i < dancedNodes.length; i++) {
-            const band = smoothBands[(i * 2) % 8];
-            const wave = Math.sin(t * 2.4 - i * .72);
-            const dy = Math.round((-band * 1.15 + wave * .45) * ampLine * 2) / 2;
-            dancedNodes[i].style.translate = `0 ${dy}px`;
+          const ampLine = (isMusicView ? 1.15 : 0) * strength;
+          let sumDy = 0;
+          if (ampLine > 0) {
+            for (let i = 0; i < dancedNodes.length; i++) {
+              const band = smoothBands[(i * 2) % 8];
+              const wave = Math.sin(t * 2.4 - i * .72);
+              const dy = (-band * 1.15 + wave * .48) * ampLine;
+              sumDy += dy;
+              dancedNodes[i].style.translate = `0 ${dy.toFixed(3)}px`;
+            }
           }
+          danceState.lineAvgY = (ampLine > 0 && dancedNodes.length) ? sumDy / dancedNodes.length : 0;
         };
         const drawConstellationParticles = (t, dt) => {
           if (!pts.length) return;
@@ -1015,9 +1858,9 @@
           }
           // Delicate fleeting Sternenschrift constellation filaments linking nearby anchor stars
           if (anchors.length > 1) {
-            ctx.lineWidth = .95;
+            ctx.lineWidth = .75;
             ctx.lineCap = 'round';
-            const maxD = 82, maxD2 = maxD * maxD;
+            const maxD = 72, maxD2 = maxD * maxD;
             const holeBlock2 = sr > 0 ? (sr * 1.06) * (sr * 1.06) : 0;
             for (let i = 0; i < anchors.length; i++) {
               const a = anchors[i], ka = a.life / a.max;
@@ -1028,7 +1871,7 @@
                 const mx0 = (a.x + b.x) * .5, my0 = (a.y + b.y) * .5;
                 if (p6 && (mx0 - p6.x) * (mx0 - p6.x) + (my0 - p6.y) * (my0 - p6.y) < holeBlock2) continue;
                 const d = Math.sqrt(d2), kb = b.life / b.max;
-                const alpha = (1 - d / maxD) * ka * kb * .52;
+                const alpha = (1 - d / maxD) * ka * kb * .34;
                 if (alpha <= .02) continue;
                 links++;
                 const r = (a.rgb[0] + b.rgb[0]) >> 1;
@@ -1045,11 +1888,17 @@
             }
           }
           // Twinkling 4-point Sternenschrift star particles (with warm relativistic flare near Planet Six's photon ring)
+          let bx0 = Infinity, by0 = Infinity, bx1 = -Infinity, by1 = -Infinity;
           for (let i = 0; i < pts.length; i++) {
             const p = pts[i], k = p.life / p.max;
             const twinkle = .72 + .28 * Math.sin(t * p.twF + p.twP);
             const heat = p.heat || 0;
             const s = p.r * (.48 + .52 * k) * (1 + heat * .32);
+            const pad = (heat > .08 ? s * 1.18 : s) + 4;
+            if (p.x - pad < bx0) bx0 = p.x - pad;
+            if (p.y - pad < by0) by0 = p.y - pad;
+            if (p.x + pad > bx1) bx1 = p.x + pad;
+            if (p.y + pad > by1) by1 = p.y + pad;
             ctx.globalAlpha = Math.pow(k, 1.35) * twinkle * (p.anchor ? .96 : .82);
             ctx.drawImage(spriteFor(p.col), p.x - s, p.y - s, s * 2, s * 2);
             if (heat > .08) {
@@ -1057,6 +1906,10 @@
               const gs = s * 1.18;
               ctx.drawImage(spriteFor('#ffe8ba'), p.x - gs, p.y - gs, gs * 2, gs * 2);
             }
+          }
+          if (Number.isFinite(bx0)) {
+            // Add bow padding for constellation filaments between anchor stars
+            dirtyMinX = bx0 - 12; dirtyMinY = by0 - 12; dirtyMaxX = bx1 + 12; dirtyMaxY = by1 + 12; hasDirty = true;
           }
           ctx.restore();
         };
@@ -1079,13 +1932,16 @@
           const activeStrength = Math.max(musicAmt, liveAmt);
           let bass = 0, mid = 0;
           if (activeStrength > .002) {
-            const ease = 1 - Math.exp(-dt * 12);
+            // Dual-stage exponential filter gives liquid-smooth, zero-chatter motion at 60-240 Hz
+            const e1 = 1 - Math.exp(-dt * 14);
+            const e2 = 1 - Math.exp(-dt * 9.5);
             for (let b = 0; b < 8; b++) {
               // 54 BPM = 0.90 Hz beat (exact tempo of Quiet Horizon Track 0)
               const synth = .26 + .34 * Math.pow(.5 + .5 * Math.sin(tSec * 2.827 - b * .48), 2)
                 + .18 * (.5 + .5 * Math.sin(tSec * 1.414 + b * .92));
               const target = live ? rawBands[b] : synth;
-              smoothBands[b] += (target - smoothBands[b]) * ease;
+              midBands[b] += (target - midBands[b]) * e1;
+              smoothBands[b] += (midBands[b] - smoothBands[b]) * e2;
             }
             bass = (smoothBands[0] + smoothBands[1]) * .5;
             mid = (smoothBands[2] + smoothBands[3] + smoothBands[4]) / 3;
@@ -1093,14 +1949,17 @@
           updateMusicalType(tSec, bass, mid, activeStrength);
 
           if (pts.length > 0) {
+            idleHideAt = 0;
             setFxShown(true);
-            ctx.clearRect(0, 0, fw, fh);
+            clearDirtyFx();
             drawConstellationParticles(tSec, dt);
-          } else {
-            if (shownFx) { ctx.clearRect(0, 0, fw, fh); setFxShown(false); }
+          } else if (shownFx) {
+            clearDirtyFx();
+            if (!idleHideAt) idleHideAt = now + 1500;
+            else if (now >= idleHideAt) { setFxShown(false); idleHideAt = 0; }
           }
 
-          if (pts.length > 0 || activeStrength > .002) raf = requestAnimationFrame(tick);
+          if (pts.length > 0 || activeStrength > .002 || (shownFx && idleHideAt > 0)) raf = requestAnimationFrame(tick);
           else lastT = 0;
         };
         fxWake = () => {
@@ -1370,17 +2229,23 @@ void main() {
         return true;
       };
 
+      // Cached tight resting text boxes per (view, lang, W, H): refreshed post-paint (never forcing synchronous
+      // layout on frame 0 of a view switch inside onSolarFrame!) and retained across view switches.
+      const boxCache = new Map();
+      let boxesPending = false;
+      let boxesDirty = true;
+      const markLayerDirty = (layer, keepSnap) => { layer.dirty = true; layer.gen++; layer.pendingGen = 0; layer.recheckAt = 0; if (!keepSnap) { layer.snap = null; layer.uploaded = false; } };
+      const markFgLayoutDirty = clearCache => {
+        if (clearCache) boxCache.clear();
+        boxesDirty = true;
+        markLayerDirty(titleLayer); markLayerDirty(textLayer);
+      };
+      const prevInv2 = invalidateLayout;
+      invalidateLayout = clearCache => { prevInv2(); markFgLayoutDirty(clearCache !== false); };
+      views.addEventListener('scroll', () => markFgLayoutDirty(true), { passive: true, capture: true });
+
       // Cached SVG Image objects for full-Retina 3-arg vector drawing (titles) + composite SVG blob baking (text blocks).
       const svgImgCache = new Map();
-      let boxesDirty = true;
-      let cachedBoxesView = '', cachedBoxesLang = '', cachedBoxesW = 0, cachedBoxesH = 0;
-      let cachedBoxes = [];
-      const markLayerDirty = (layer, keepSnap) => { layer.dirty = true; layer.gen++; layer.pendingGen = 0; layer.recheckAt = 0; if (!keepSnap) { layer.snap = null; layer.uploaded = false; } };
-      const markFgLayoutDirty = () => { boxesDirty = true; markLayerDirty(titleLayer); markLayerDirty(textLayer); };
-      const prevInv2 = invalidateLayout;
-      invalidateLayout = () => { prevInv2(); markFgLayoutDirty(); };
-      views.addEventListener('scroll', markFgLayoutDirty, { passive: true, capture: true });
-
       const getSvgImg = url => {
         if (!url) return null;
         const hit = svgImgCache.get(url);
@@ -1411,21 +2276,38 @@ void main() {
       const bodyArr = new Float32Array(24);
       let hiddenTitle = null, hiddenText = null, fgVeilTextOff = false;
       let holdTitleUntil = 0, holdTextUntil = 0;
+      let pendingTitleFlag = false, pendingTitleView = null, pendingTitleLang = '';
+      refreshPendingTitle = el => {
+        const target = el || viewOf(view);
+        pendingTitleView = target || null;
+        pendingTitleLang = page.dataset.lang || 'en';
+        pendingTitleFlag = !!(target && [...target.querySelectorAll('.view__title img.st:not(.set)')].some(shown));
+      };
+      const hasPendingTitle = active => {
+        const l = page.dataset.lang || 'en';
+        if (pendingTitleView !== active || pendingTitleLang !== l) refreshPendingTitle(active);
+        return pendingTitleFlag;
+      };
 
       // Zero-CSS-mask DOM handoff: toggle opacity:0 ONCE on enter and '' ONCE on exit (0 DOM mutations/frame,
-      // keeps links clickable, pauses hidden Wordmark WebGL loop, and drops .views::before instantly on enter).
+      // keeps links clickable, pauses hidden Wordmark WebGL loop, and drops text veil ONLY when text overlaps).
       const setHiddenEls = (tEl, xEl) => {
         if (hiddenTitle && hiddenTitle !== tEl) { hiddenTitle.style.opacity = ''; hiddenTitle = null; }
-        if (hiddenText && hiddenText !== xEl) { hiddenText.style.opacity = ''; hiddenText = null; }
+        if (hiddenText && hiddenText !== xEl) { hiddenText.classList.remove('in-sky'); hiddenText = null; }
         if (tEl && hiddenTitle !== tEl) { tEl.style.opacity = '0'; hiddenTitle = tEl; }
-        if (xEl && hiddenText !== xEl) { xEl.style.opacity = '0'; hiddenText = xEl; }
+        if (xEl && hiddenText !== xEl) { xEl.classList.add('in-sky'); hiddenText = xEl; }
         const hideWm = !!(tEl && view === 'home');
         if (hideWm !== wmHiddenByFg) { wmHiddenByFg = hideWm; syncWordmarkVis(); }
-        const hideVeil = wide() ? !!(tEl || xEl) : !!xEl;
+        const hideVeil = !!xEl;
         if (hideVeil !== fgVeilTextOff) { views.classList.toggle('is-fg-text', hideVeil); fgVeilTextOff = hideVeil; }
       };
       const hideFg = () => { holdTitleUntil = 0; holdTextUntil = 0; setHiddenEls(null, null); };
+      hideFgNow = hideFg;
       clearFg = () => { hideFg(); resetGlHandles(); markFgLayoutDirty(); };
+
+      // Recover cleanly from WebGL context loss (returns text immediately to DOM, resets GL handles on restore).
+      sky.addEventListener('webglcontextlost', () => { hideFg(); resetGlHandles(); }, true);
+      sky.addEventListener('webglcontextrestored', () => { resetGlHandles(); markFgLayoutDirty(true); }, true);
 
       const elTranslate = el => {
         if (!el) return [0, 0];
@@ -1448,32 +2330,17 @@ void main() {
         return [x, y];
       };
       const entryOffset = entry => {
-        const [ax, ay] = elTranslate(entry.animEl);
         if (entry.kind === 0) {
-          const [ex, ey] = entry.animEl === entry.el ? [0, 0] : elTranslate(entry.el);
-          const sc = entry.el && entry.el.style.scale ? (parseFloat(entry.el.style.scale) || 1) : 1;
-          return [ax + ex, ay + ey, sc];
+          // On home with live Wordmark, WordmarkScene already floats itself -> 0 getComputedStyle() calls per frame!
+          if (!entry.animEl) return [0, danceState.titleY, danceState.titleScale];
+          const [ax, ay] = elTranslate(entry.animEl);
+          return [ax, ay + danceState.titleY, danceState.titleScale];
         }
-        // Keep subtle audio-reactive line wave alive during overlap when Quiet Horizon / Music mode is animating .lede .ln.
-        let mdy = 0;
-        if (entry.musicLns && entry.musicLns.length) {
-          let sum = 0, cnt = 0;
-          for (let i = 0; i < entry.musicLns.length; i++) {
-            const tl = entry.musicLns[i].style.translate;
-            if (tl) { const p = tl.trim().split(/\s+/); sum += parseFloat(p[1] || 0) || 0; cnt++; }
-          }
-          if (cnt > 0) mdy = sum / cnt;
-        }
-        return [ax, ay + mdy, 1];
+        // Body paragraphs rest pixel-sharp (no continuous CSS hover-copy) -> 0 getComputedStyle() calls per frame!
+        return [0, danceState.lineAvgY, 1];
       };
 
-      // Cached tight resting text boxes: refreshed ONLY when view, language, viewport or text layout changes.
-      // Measures actual rendered lines/titles (never empty container padding) so distant planets never cause false swaps.
-      const getActiveTextBoxes = (active, W, H) => {
-        const lang = page.dataset.lang || 'en';
-        if (!boxesDirty && cachedBoxesView === view && cachedBoxesLang === lang && cachedBoxesW === W && cachedBoxesH === H) {
-          return cachedBoxes;
-        }
+      const measureActiveTextBoxes = (active, vKey, lang, W, H) => {
         const boxes = [];
         const title = active.querySelector('.view__title');
         if (title) {
@@ -1482,10 +2349,15 @@ void main() {
             : (Array.from(title.children).find(shown) || title.firstElementChild);
           const target = active.dataset.view === 'home' && wmBox ? wmBox : (animEl || title);
           const r = target.getBoundingClientRect();
-          const [ox, oy] = entryOffset({ kind: 0, el: title, animEl });
+          const [ox, oy, sc] = entryOffset({ kind: 0, el: title, animEl });
           if (r.width > 1 && r.height > 1) {
-            const wmRect = active.dataset.view === 'home' && wmBox ? [r.left - ox, r.top - oy, r.width, r.height] : null;
-            boxes.push({ kind: 0, el: title, animEl, wmRect, b: [r.left - ox - 6, r.top - oy - 6, r.right - ox + 6, r.bottom - oy + 6] });
+            // Unscale cached title rect back to resting 1.0x geometry so layerRect() never double-scales.
+            const inv = sc > .01 ? 1 / sc : 1;
+            const uw = r.width * inv, uh = r.height * inv;
+            const cx = r.left + r.width * .5 - ox, cy = r.top + r.height * .5 - oy;
+            const ul = cx - uw * .5, ut = cy - uh * .5;
+            const wmRect = active.dataset.view === 'home' && wmBox ? [ul, ut, uw, uh] : null;
+            boxes.push({ kind: 0, el: title, animEl, wmRect, b: [ul - 6, ut - 6, ul + uw + 6, ut + uh + 6] });
           }
         }
         const tx = active.querySelector('.view__text');
@@ -1500,7 +2372,7 @@ void main() {
             if (t + r.height > y1) y1 = t + r.height;
           };
           const musicLns = [];
-          shownTexts(active).forEach(el => {
+          shownTexts(active).filter(el => el.matches('.lede')).forEach(el => {
             const lns = el.querySelectorAll('.ln');
             if (lns.length) {
               const isLede = el.matches('.lede');
@@ -1513,7 +2385,6 @@ void main() {
               addRect(el.getBoundingClientRect(), 0, 0);
             }
           });
-          active.querySelectorAll('.fxs').forEach(box => { if (shown(box)) addRect(box.getBoundingClientRect(), 0, 0); });
           if (!Number.isFinite(x0)) {
             const r = tx.getBoundingClientRect();
             if (r.width > 1 && r.height > 1) { x0 = r.left - ox; y0 = r.top - oy; x1 = r.right - ox; y1 = r.bottom - oy; }
@@ -1522,12 +2393,35 @@ void main() {
             boxes.push({ kind: 1, el: tx, animEl: tx, musicLns, b: [x0 - 6, y0 - 6, x1 + 6, y1 + 6] });
           }
         }
-        cachedBoxes = boxes;
-        cachedBoxesView = view; cachedBoxesLang = lang;
-        cachedBoxesW = W; cachedBoxesH = H;
+        if (boxes.length) boxCache.set(`${vKey}|${lang}|${Math.round(W)}x${Math.round(H)}`, boxes);
         boxesDirty = false;
         markLayerDirty(titleLayer); markLayerDirty(textLayer);
         return boxes;
+      };
+      // Returns cached resting text boxes in O(1) without forcing synchronous layout inside onSolarFrame.
+      // On an uncached view, schedules measurement cleanly post-paint (36 ms, still inside the 50 ms enter delay!).
+      const getActiveTextBoxes = (active, W, H) => {
+        const lang = page.dataset.lang || 'en';
+        const key = `${view}|${lang}|${Math.round(W)}x${Math.round(H)}`;
+        const hit = boxCache.get(key);
+        if (hit) { boxesDirty = false; return hit; }
+        if (!boxesPending) {
+          boxesPending = true;
+          const vSnap = view, lSnap = lang, wSnap = W, hSnap = H;
+          setTimeout(() => {
+            boxesPending = false;
+            const cur = viewOf(view);
+            if (cur && cur.classList.contains('is-on') && view === vSnap && (page.dataset.lang || 'en') === lSnap) {
+              measureActiveTextBoxes(cur, vSnap, lSnap, wSnap, hSnap);
+            }
+          }, 36);
+        }
+        return null;
+      };
+      getActiveBoxes = () => {
+        const lang = page.dataset.lang || 'en';
+        const W = sky.clientWidth || innerWidth, H = sky.clientHeight || innerHeight;
+        return boxCache.get(`${view}|${lang}|${Math.round(W)}x${Math.round(H)}`) || null;
       };
       const circleHitsRect = (cx, cy, rad, b) => {
         const nx = Math.max(b[0], Math.min(cx, b[2])), ny = Math.max(b[1], Math.min(cy, b[3]));
@@ -1550,7 +2444,8 @@ void main() {
 
         const dpr = Math.min(window.devicePixelRatio || 1, 2.6);
         const pw = Math.max(2, Math.round(vw * dpr)), ph = Math.max(2, Math.round(vh * dpr));
-        const [ox, oy] = entryOffset(entry);
+        const [ox, oy, scVal] = entryOffset(entry);
+        const scInv = scVal > .01 ? 1 / scVal : 1;
 
         if (layer.kind === 0) {
           if (layer.canvas.width !== pw || layer.canvas.height !== ph) { layer.canvas.width = pw; layer.canvas.height = ph; }
@@ -1574,10 +2469,11 @@ void main() {
               if (!shown(t)) return;
               const src = t.dataset.src || t.getAttribute('src');
               const img = getSvgImg(src);
-              if (img === null) { allReady = false; return; }
-              if (img === false) return;
+              if (img === null || img === false) { allReady = false; return; }
               const r = t.getBoundingClientRect();
-              if (r.width > 1 && r.height > 1) sc.drawImage(img, (r.left - ox - x0) * dpr, (r.top - oy - y0) * dpr, r.width * dpr, r.height * dpr);
+              const uw = r.width * scInv, uh = r.height * scInv;
+              const ul = r.left + r.width * .5 - ox - uw * .5, ut = r.top + r.height * .5 - oy - uh * .5;
+              if (uw > 1 && uh > 1) sc.drawImage(img, (ul - x0) * dpr, (ut - y0) * dpr, uw * dpr, uh * dpr);
             });
           }
           layer.snap = { x: x0, y: y0, w: vw, h: vh, tx: 0, ty: 0, ready: allReady };
@@ -1586,29 +2482,28 @@ void main() {
           return layer.snap;
         }
 
-        // textLayer: compose all inline <svg class="wd"> words into ONE tight view-sized vector SVG (never crushed by
-        // 2048 px strip caps!) at exact resting positions (cancelling hover-copy, audio dance & st-word entrance offsets).
+        // textLayer: blit each already-Retina <canvas class="wd"> tile directly onto textLayer.canvas (<0.3 ms sync,
+        // zero SVG Blob serialization or async decode, pixel-identical to DOM!).
         let allReady = true, needsSettle = false;
-        const svgParts = [], marks = [], underlines = [], fxImgs = [];
-        shownTexts(active).forEach(el => {
+        const wordDraws = [], marks = [], underlines = [];
+        shownTexts(active).filter(el => el.matches('.lede')).forEach(el => {
           const stx = el.querySelector('.stx');
           if (!stx) { allReady = false; return; }
-          const pOp = el.matches('.small') ? (wide() ? .82 : .66) : (el.matches('.hint') ? .76 : 1);
+          const csOp = Number.parseFloat(getComputedStyle(stx).opacity);
+          const pOp = Number.isFinite(csOp) ? csOp : 1;
           const lns = stx.querySelectorAll('.ln');
           for (let li = 0; li < lns.length; li++) {
             const ln = lns[li];
             const [lnTx, lnTy] = elTranslate(ln);
-            const wds = ln.querySelectorAll('svg.wd');
+            const wds = ln.querySelectorAll('canvas.wd');
             for (let i = 0; i < wds.length; i++) {
-              const wd = wds[i], vb = wd._vb, g = wd.firstElementChild;
-              if (!vb || !g) continue;
+              const wd = wds[i];
+              if (!wd._ready) { allReady = false; continue; }
               const r = wd.getBoundingClientRect();
               if (r.width < 1 || r.height < 1) continue;
               const [wdTx, wdTy] = elTranslate(wd);
-              const wx = r.left - ox - lnTx - wdTx - x0;
-              const wy = r.top - oy - lnTy - wdTy - y0;
-              const sx = r.width / vb[2], sy = r.height / vb[3];
-              svgParts.push(`<g opacity="${pOp}" transform="translate(${wx.toFixed(2)} ${wy.toFixed(2)}) scale(${sx.toFixed(6)} ${sy.toFixed(6)}) translate(${(-vb[0]).toFixed(2)} 0)">${g.innerHTML}</g>`);
+              if (wdTx || wdTy) needsSettle = true;
+              wordDraws.push({ wd, x: r.left - ox - lnTx - wdTx - x0, y: r.top - oy - lnTy - wdTy - y0, w: r.width, h: r.height, op: pOp });
             }
             ln.querySelectorAll('img.mark').forEach(m => {
               if (!m.complete || !m.naturalWidth) { allReady = false; m.addEventListener('load', () => markLayerDirty(textLayer), { once: true }); return; }
@@ -1623,73 +2518,35 @@ void main() {
             }
           }
         });
-        active.querySelectorAll('.fxs').forEach(box => {
-          if (!shown(box)) return;
-          box.querySelectorAll('img.st').forEach(img => {
-            if (!img.complete || !img.naturalWidth) { allReady = false; img.addEventListener('load', () => markLayerDirty(textLayer), { once: true }); return; }
-            const cs = getComputedStyle(img);
-            if (cs.transform && cs.transform !== 'none') needsSettle = true;
-            const r = img.getBoundingClientRect();
-            if (r.width > 1 && r.height > 1) fxImgs.push({ img, x: r.left - ox - x0, y: r.top - oy - y0, w: r.width, h: r.height });
-          });
-        });
-
         if (!allReady) return (layer.snap && layer.snap.ready) ? layer.snap : null;
 
-        const finishBake = svgImg => {
-          if (layer.canvas.width !== pw || layer.canvas.height !== ph) { layer.canvas.width = pw; layer.canvas.height = ph; }
-          const sc = layer.ctx;
-          // Identity transform + physical pixels guarantees full-Retina SVG rasterization in Firefox Gecko (no 1x upscale blur).
-          sc.setTransform(1, 0, 0, 1, 0, 0);
-          sc.clearRect(0, 0, pw, ph);
-          sc.globalAlpha = 1;
-          if (svgImg) sc.drawImage(svgImg, 0, 0, pw, ph);
-          for (let i = 0; i < marks.length; i++) {
-            const m = marks[i]; sc.globalAlpha = m.op; sc.drawImage(m.img, m.x * dpr, m.y * dpr, m.w * dpr, m.h * dpr);
-          }
-          for (let i = 0; i < underlines.length; i++) {
-            const u = underlines[i]; sc.globalAlpha = u.op;
-            const ux = u.x * dpr, uy = u.y * dpr, uw = u.w * dpr;
-            const grd = sc.createLinearGradient(ux, 0, ux + uw, 0);
-            grd.addColorStop(0, 'rgba(255,224,168,0.18)');
-            grd.addColorStop(.5, 'rgba(255,224,168,0.88)');
-            grd.addColorStop(1, 'rgba(255,191,168,0.18)');
-            sc.fillStyle = grd;
-            sc.fillRect(ux, uy, uw, Math.max(1, dpr));
-          }
-          sc.globalAlpha = 1;
-          for (let i = 0; i < fxImgs.length; i++) {
-            const f = fxImgs[i]; sc.drawImage(f.img, f.x * dpr, f.y * dpr, f.w * dpr, f.h * dpr);
-          }
-          layer.snap = { x: x0, y: y0, w: vw, h: vh, tx: 0, ty: 0, ready: true };
-          layer.dirty = false;
-          layer.uploaded = false;
-          layer.recheckAt = needsSettle ? performance.now() + 750 : 0;
-        };
-
-        if (!svgParts.length) {
-          finishBake(null);
-          return layer.snap;
+        if (layer.canvas.width !== pw || layer.canvas.height !== ph) { layer.canvas.width = pw; layer.canvas.height = ph; }
+        const sc = layer.ctx;
+        sc.setTransform(1, 0, 0, 1, 0, 0);
+        sc.clearRect(0, 0, pw, ph);
+        for (let i = 0; i < wordDraws.length; i++) {
+          const w = wordDraws[i]; sc.globalAlpha = w.op;
+          sc.drawImage(w.wd, w.x * dpr, w.y * dpr, w.w * dpr, w.h * dpr);
         }
-
-        const gen = ++layer.gen;
-        layer.pendingGen = gen;
-        const svgStr = `<svg xmlns="http://www.w3.org/2000/svg" width="${pw}" height="${ph}" viewBox="0 0 ${vw} ${vh}" stroke-linecap="round" fill="none">${svgParts.join('')}</svg>`;
-        const blobUrl = URL.createObjectURL(new Blob([svgStr], { type: 'image/svg+xml;charset=utf-8' }));
-        const img = new Image();
-        img.decoding = 'async';
-        img.onload = () => {
-          URL.revokeObjectURL(blobUrl);
-          if (layer.gen !== gen) return;
-          layer.pendingGen = 0;
-          finishBake(img);
-        };
-        img.onerror = () => {
-          URL.revokeObjectURL(blobUrl);
-          if (layer.gen === gen) layer.pendingGen = 0;
-        };
-        img.src = blobUrl;
-        return (layer.snap && layer.snap.ready) ? layer.snap : null;
+        for (let i = 0; i < marks.length; i++) {
+          const m = marks[i]; sc.globalAlpha = m.op; sc.drawImage(m.img, m.x * dpr, m.y * dpr, m.w * dpr, m.h * dpr);
+        }
+        for (let i = 0; i < underlines.length; i++) {
+          const u = underlines[i]; sc.globalAlpha = u.op;
+          const ux = u.x * dpr, uy = u.y * dpr, uw = u.w * dpr;
+          const grd = sc.createLinearGradient(ux, 0, ux + uw, 0);
+          grd.addColorStop(0, 'rgba(255,224,168,0.18)');
+          grd.addColorStop(.5, 'rgba(255,224,168,0.88)');
+          grd.addColorStop(1, 'rgba(255,191,168,0.18)');
+          sc.fillStyle = grd;
+          sc.fillRect(ux, uy, uw, Math.max(1, dpr));
+        }
+        sc.globalAlpha = 1;
+        layer.snap = { x: x0, y: y0, w: vw, h: vh, tx: 0, ty: 0, ready: true };
+        layer.dirty = false;
+        layer.uploaded = false;
+        layer.recheckAt = needsSettle ? performance.now() + 750 : 0;
+        return layer.snap;
       };
       const uploadLayer = (gl, layer) => {
         if (layer.uploaded || !layer.tex || !layer.snap || !layer.snap.ready) return false;
@@ -1708,14 +2565,18 @@ void main() {
       // Synchronous per-frame hook inside #kchoal-solar's own WebGL2 context (0-frame lag, 0 CSS masks, 0 readback).
       // Returns true when it drew WebGL so Main.kt resyncs its shadow-cached GL bindings.
       onSolarFrame = (info, gl) => {
-        if (!info || document.hidden) { hideFg(); return false; }
+        // A paused sky can retain its last frame across page changes. Leave type in the DOM
+        // for the static accessibility mode. Keep the full lens in the moving scene.
+        if (!info || reducedMotion || document.hidden || workshop(view) ||
+            home.classList.contains('showing-sample') || home.classList.contains('showing-fx') || (view === 'home' && !home.classList.contains('turned'))) { hideFg(); return false; }
         const active = viewOf(view);
         if (!active || !active.classList.contains('is-on')) { hideFg(); return false; }
         const W = info.w, H = info.h;
         const boxes = getActiveTextBoxes(active, W, H);
-        if (!boxes.length) { hideFg(); return false; }
+        if (!boxes || !boxes.length) { hideFg(); return false; }
 
         let hitTitle = false, hitText = false;
+        let nearTitle = false, nearText = false;
         let titleEntry = null, textEntry = null;
         for (let i = 0; i < boxes.length; i++) {
           if (boxes[i].kind === 0) titleEntry = boxes[i];
@@ -1725,8 +2586,14 @@ void main() {
         const padT = hiddenTitle ? 6 : 0, padX = hiddenText ? 6 : 0;
         const testHit = (cx, cy, rad) => {
           let hit = false;
-          if (titleEntry && circleHitsRect(cx, cy, rad + padT, titleEntry.b)) { hitTitle = true; hit = true; }
-          if (textEntry && circleHitsRect(cx, cy, rad + padX, textEntry.b)) { hitText = true; hit = true; }
+          if (titleEntry) {
+            if (circleHitsRect(cx, cy, rad + padT, titleEntry.b)) { hitTitle = true; hit = true; }
+            else if (!nearTitle && circleHitsRect(cx, cy, rad + 150, titleEntry.b)) nearTitle = true;
+          }
+          if (textEntry) {
+            if (circleHitsRect(cx, cy, rad + padX, textEntry.b)) { hitText = true; hit = true; }
+            else if (!nearText && circleHitsRect(cx, cy, rad + 150, textEntry.b)) nearText = true;
+          }
           return hit;
         };
 
@@ -1758,6 +2625,19 @@ void main() {
           }
         }
 
+        // Never swap an actively assembling sub-view title or cascading text block to a static WebGL snapshot mid-entrance
+        // (e.g. tapping the Sun while Planet Six passes near the top title would flash finished "YOUR SUN" on canvas and
+        // then reveal the star-assembly animation once the planet moves past!). Home keeps live Wordmark FBO from frame 0.
+        // Check only VISIBLE-language pending title images so hidden other-language <img> never blocks overlap!
+        const titleAge = now - Math.max(viewEnteredAt, +(active.dataset.titleAt || 0));
+        const titleEntering = view !== 'home' && !reducedMotion && (titleAge < 920 || hasPendingTitle(active));
+        const textEndAt = Math.max(viewEnteredAt + (+(active.dataset.textDur || 850)), +(active.dataset.textAt || 0));
+        const textEntering = !reducedMotion && now < textEndAt;
+        if (titleEntering) { hitTitle = false; holdTitleUntil = 0; }
+        // The headline can pass behind a planet during a turn. At rest the
+        // text has to remain readable even when the orbit crosses it.
+        if (textEntering || lastTurn < viewEnteredAt || now - lastTurn > 1600) { hitText = false; holdTextUntil = 0; }
+
         // Hysteresis hold prevents near-boundary flapping without latching on resting framing.
         if (hitTitle) holdTitleUntil = now + 180;
         else if (hiddenTitle && now < holdTitleUntil && titleEntry) hitTitle = true;
@@ -1766,23 +2646,44 @@ void main() {
 
         if (!hitTitle && !hitText) {
           hideFg();
-          // Pre-warm at most one cached text layer per calm idle frame so dragging onto text never bakes or uploads!
-          if (info.pressed === 0 && now - lastInput > 450) {
+          // Defer SVG layer baking outside onSolarFrame (never stall view switches with 56x gbcr + 9ms 2d.drawImage!).
+          // Pre-warm only when a body approaches within 150 px OR well after view entrance settles (>1.8 s).
+          const calmEnough = info.pressed === 0 && now - lastInput > 650 && now - viewEnteredAt > 1800;
+          if (nearTitle || nearText || calmEnough) {
             if (textLayer.recheckAt && now >= textLayer.recheckAt) markLayerDirty(textLayer, true);
             const glInit = boundGl !== gl;
             if (ensureSameGl(gl)) {
               const liveWmHome = !!(titleEntry && titleEntry.wmRect && view === 'home' && wordmark && wordmark.renderInto && wmBox && wmBox.classList.contains('is-live'));
-              if (liveWmHome && !wmFbo) {
+              if (liveWmHome && !wmFbo && (nearTitle || calmEnough)) {
                 const wmDpr = Math.min(window.devicePixelRatio || 1, desktop ? 2 : 2.6);
                 ensureWmFbo(gl, Math.round(titleEntry.wmRect[2] * wmDpr), Math.round(titleEntry.wmRect[3] * wmDpr));
                 wordmark.renderInto(gl, wmFbo, wmFboW, wmFboH);
+                gl.viewport(0, 0, info.bufW || canvas.width, info.bufH || canvas.height);
                 return true;
-              } else if (!liveWmHome && titleEntry && (titleLayer.dirty || !titleLayer.uploaded)) {
-                ensureLayer(titleLayer, active, W, H, titleEntry);
-                if (uploadLayer(gl, titleLayer)) return true;
-              } else if (textEntry && (textLayer.dirty || !textLayer.uploaded)) {
-                ensureLayer(textLayer, active, W, H, textEntry);
-                if (uploadLayer(gl, textLayer)) return true;
+              } else if (!liveWmHome && titleEntry && (nearTitle || calmEnough) && (titleLayer.dirty || !titleLayer.uploaded)) {
+                if (titleLayer.dirty && !titleLayer.pendingGen) {
+                  const gen0 = titleLayer.gen, v0 = view, l0 = page.dataset.lang || 'en';
+                  titleLayer.pendingGen = gen0 || -1;
+                  const a0 = active, e0 = titleEntry, w0 = W, h0 = H;
+                  setTimeout(() => {
+                    if (titleLayer.pendingGen === (gen0 || -1)) titleLayer.pendingGen = 0;
+                    if (titleLayer.gen === gen0 && view === v0 && (page.dataset.lang || 'en') === l0 && a0.classList.contains('is-on')) {
+                      ensureLayer(titleLayer, a0, w0, h0, e0);
+                    }
+                  }, 0);
+                } else if (!titleLayer.dirty && uploadLayer(gl, titleLayer)) return true;
+              } else if (textEntry && (nearText || calmEnough) && (textLayer.dirty || !textLayer.uploaded)) {
+                if (textLayer.dirty && !textLayer.pendingGen) {
+                  const gen0 = textLayer.gen, v0 = view, l0 = page.dataset.lang || 'en';
+                  textLayer.pendingGen = gen0 || -1;
+                  const a0 = active, e0 = textEntry, w0 = W, h0 = H;
+                  setTimeout(() => {
+                    if (textLayer.pendingGen === (gen0 || -1)) textLayer.pendingGen = 0;
+                    if (textLayer.gen === gen0 && view === v0 && (page.dataset.lang || 'en') === l0 && a0.classList.contains('is-on')) {
+                      ensureLayer(textLayer, a0, w0, h0, e0);
+                    }
+                  }, 0);
+                } else if (!textLayer.dirty && uploadLayer(gl, textLayer)) return true;
               }
               if (glInit) return true;
             }
@@ -1831,16 +2732,15 @@ void main() {
         const rX = drawX ? layerRect(xSnap, textLayer.tex, textEntry) : null;
         if (!rT && !rX) { hideFg(); return false; }
 
-        // 5) Hide ONLY the overlapped DOM block(s) with static opacity:0 (0 per-frame DOM mutations, links stay live!).
-        setHiddenEls(rT ? titleEntry.el : null, rX ? textEntry.el : null);
-
         gl.bindFramebuffer(gl.FRAMEBUFFER, null);
         if (rT && !wmTexReady) uploadLayer(gl, titleLayer);
         if (rX) uploadLayer(gl, textLayer);
 
-        // 6) Copy ONLY the intersection of Planet Six's lens circle with those strips (0 copyTexSubImage2D for all other planets!).
-
+        // 5) Always bind solarCopyTex on unit 0 so uSolarTex is valid on both lensed and non-lensed paths;
+        //    copy ONLY the tight Planet Six lens intersection (0 copyTexSubImage2D for normal planets!).
         let copyOriginX = 0, copyOriginY = 0;
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, solarCopyTex);
         if (lensReady) {
           let ux0 = W, uy0 = H, ux1 = 0, uy1 = 0;
           if (rT) { ux0 = Math.min(ux0, rT.minX); uy0 = Math.min(uy0, rT.minY); ux1 = Math.max(ux1, rT.maxX); uy1 = Math.max(uy1, rT.maxY); }
@@ -1854,9 +2754,9 @@ void main() {
             const lyGl = bufH - lyBot;
             if (lw > copyTexW || lh > copyTexH) {
               allocCopyTex(gl, Math.max(copyTexW, Math.ceil(lw / 256) * 256), Math.max(copyTexH, Math.ceil(lh / 256) * 256));
+              gl.activeTexture(gl.TEXTURE0);
+              gl.bindTexture(gl.TEXTURE_2D, solarCopyTex);
             }
-            gl.activeTexture(gl.TEXTURE0);
-            gl.bindTexture(gl.TEXTURE_2D, solarCopyTex);
             gl.copyTexSubImage2D(gl.TEXTURE_2D, 0, 0, 0, lx0, lyGl, lw, lh);
             copyOriginX = lx0; copyOriginY = lyGl;
           }
@@ -1883,7 +2783,7 @@ void main() {
           const sx0 = Math.max(0, Math.floor(r.minX * dpr)), sx1 = Math.min(bufW, Math.ceil(r.maxX * dpr));
           const syTop = Math.max(0, Math.floor(r.minY * dpr)), syBot = Math.min(bufH, Math.ceil(r.maxY * dpr));
           const sw = sx1 - sx0, sh = syBot - syTop;
-          if (sw < 1 || sh < 1) return;
+          if (sw < 1 || sh < 1) return false;
           gl.activeTexture(gl.TEXTURE1);
           gl.bindTexture(gl.TEXTURE_2D, r.tex);
           const sc = r.sc || 1;
@@ -1893,9 +2793,13 @@ void main() {
           gl.uniform4f(uClip, r.c0, r.c1, r.c2, r.c3);
           gl.scissor(sx0, bufH - syBot, sw, sh);
           gl.drawArrays(gl.TRIANGLES, 0, 3);
+          return true;
         };
-        if (rT) drawOne(rT);
-        if (rX) drawOne(rX);
+        const drewT = !!(rT && drawOne(rT));
+        const drewX = !!(rX && drawOne(rX));
+
+        // 7) Hide ONLY the DOM block(s) that were actually drawn to WebGL (empty scissor never hides DOM text!).
+        setHiddenEls(drewT ? titleEntry.el : null, drewX ? textEntry.el : null);
 
         gl.disable(gl.SCISSOR_TEST);
         gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
@@ -1911,7 +2815,7 @@ void main() {
 
       document.addEventListener('visibilitychange', () => { if (document.hidden) hideFg(); });
       home.addEventListener('click', () => whenCalm(() => warmViewBmps(viewOf(view))), { passive: true });
-      document.querySelectorAll('.lang button').forEach(b => b.addEventListener('click', () => whenCalm(() => warmViewBmps(viewOf(view)))));
+      langListeners.push(() => whenCalm(() => warmViewBmps(viewOf(view))));
     }
 
     // The first view comes in like every other: the page starts with none shown.
@@ -1921,5 +2825,5 @@ void main() {
   }
 
   /* preview only: links that lead out of the preview stay put */
-  if (PREVIEW) document.querySelectorAll('a[href^="/"],a[data-open]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
+  if (PREVIEW) document.querySelectorAll('a[href^="/"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
 })();

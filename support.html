@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Support · Kchoaleidoscope</title>
-<meta name="description" content="Help for Kchoaleidoscope: contact, restoring the full version, refunds, camera and microphone, a slow phone, and flicker.">
+<meta name="description" content="Help with Kchoaleidoscope: contact, restoring the full version, refunds, camera and microphone, silent recordings, a slow phone and flickering effects.">
 <meta name="theme-color" content="#000000">
 <link rel="icon" href="/favicon.ico" sizes="48x48">
 <link rel="icon" href="/assets/icon-192.png" type="image/png" sizes="192x192">
@@ -21,47 +21,40 @@
       <button type="button" id="lang-en" data-l="en" aria-pressed="true">EN</button>
       <button type="button" id="lang-de" data-l="de" aria-pressed="false">DE</button>
     </div>
+    <nav class="chapter-nav"><a data-keep-lang href="/#app"><span lang="en">The app</span><span lang="de">Die App</span></a><a href="/#music" data-keep-lang><span lang="en">Music mode</span><span lang="de">Musikmodus</span></a><a href="/#hand" data-keep-lang><span lang="en">Hand mode</span><span lang="de">Handmodus</span></a><a href="/#studio" data-keep-lang>Studio</a></nav>
   </header>
 
-  <main class="wrap doc">
+  <main class="wrap doc doc--support">
     <h1><img class="st" src="assets/st/h-support.svg" alt="Support"></h1>
 
     <div lang="en">
-      <p>Write to <a class="plain" href="mailto:support@kchoal-monas.at">support@kchoal-monas.at</a>. I answer in English or German, usually within a few days.</p>
-      <p style="color:var(--quiet)">It helps to mention your phone model and Android version.</p>
+      <p class="doc-lead"><a class="plain" href="mailto:support@kchoal-monas.at">support@kchoal-monas.at</a><br>I answer in English or German, usually within a few days.</p>
+      <p class="doc-note">It helps to mention your phone model and Android version.</p>
 
       <h2>Common questions</h2>
-      <h3>I bought the full version, but it is locked on my new phone.</h3>
-      <p>Sign in to the Play Store with the same Google account you used to buy it. Then open the full version screen in the app, or <b>Settings › Controls › Help</b>, and tap <b>Restore purchases</b>.</p>
-      <h3>Can I get a refund?</h3>
-      <p>Payments and refunds go through Google Play: open <a href="https://play.google.com/store/account/orderhistory" rel="noopener">your Play order history</a> and choose <b>Request a refund</b>, or write to me with the order number.</p>
-      <h3>Does the app need the camera or microphone?</h3>
-      <p>Hand mode uses the front camera. Music mode needs no permission with the app’s own music. Only for music from other apps does Android ask for the microphone permission, and the microphone itself stays off. Both modes are optional, and everything stays on your phone. Details: <a href="/privacy">Privacy policy</a>.</p>
-      <h3>Why do my video recordings have no sound?</h3>
-      <p>In-app recordings capture only the app’s own canvas and are always silent, so the app needs no screen-capture permission and never records audio. For clips with music, use your phone’s built-in screen recorder.</p>
-      <h3>The app runs slowly.</h3>
-      <p>Open <b>Settings › Display</b>, set <b>Graphics</b> to <b>Low</b> or <b>Medium</b>, and under <b>Render resolution</b> choose the option <b>Adjust automatically</b>. On <b>Auto</b>, the app tunes its graphics to your phone by itself.</p>
-      <h3>The flickering effects bother me.</h3>
-      <p>Please stop using the app, and if you are sensitive to light or prone to epileptic seizures, don’t use it at all. The effects in music mode flash and pulse the most. In a dark room, turning the brightness down and taking breaks helps. The app’s light and safety notice is always under <b>Settings › Controls › Help</b>.</p>
+      <details><summary>I bought the full version, but it is locked on my new phone.</summary><p>Sign in to the Play Store with the same Google account you bought it with. In the app, choose <b>Settings › Help › Restore purchases</b>. This restores the full version. Your creations and captures stay on the original device.</p></details>
+      <details><summary>Can I get a refund?</summary><p>Follow the <a href="https://support.google.com/googleplay/answer/2479637?hl=en" rel="noopener">Google Play refund instructions</a> or write to me with your order number.</p></details>
+      
+      <details><summary>Does the app need the camera or microphone?</summary><p>Only if you want to use them. Hand mode uses the front camera, and it reads nothing but where your fingers are. Music mode needs no permission with the app’s own music; only for music from other apps does Android ask for the microphone permission, and the microphone itself stays off. Nothing is recorded or sent, and everything stays on your phone. Details: <a href="/privacy">Privacy policy</a>.</p></details>
+      <details><summary>Why do my video recordings have no sound?</summary><p>Recordings made in the app capture only its own canvas and are always silent. That way the app needs no screen-capture permission and never records audio. For clips with music, use your phone’s built-in screen recorder.</p></details>
+      <details><summary>Where can I find my pictures and clips?</summary><p>Open <b>Gallery</b> in the app. New captures are also automatically exported to <b>DCIM/Kchoaleidoscope</b> in your phone’s gallery (on Android 8 and 9, this requires storage permission). To keep app storage bounded, older private copies inside the app are automatically pruned once they exceed 300 captures or 500 MiB (exported copies in your phone’s gallery stay untouched). If Android keeps a copy after you delete a capture in the app, you can remove it in your phone’s gallery.</p></details>
+      <details><summary>The app runs slowly.</summary><p>Open <b>Settings › Display</b>, set <b>Graphics</b> to <b>Low</b> or <b>Medium</b>, and under <b>Render resolution</b> choose <b>Adjust automatically</b>. On <b>Auto</b>, the app tunes its graphics to your phone by itself.</p></details>
+      <details><summary>The flickering effects bother me.</summary><p>Then please stop using the app, and if you are sensitive to light or prone to epileptic seizures, do not use it at all. The effects in music mode flash and pulse the most. In a dark room it helps to turn the brightness down and take breaks. You can find the notice under <b>Settings › Help › Light &amp; safety notice</b>.</p></details>
     </div>
 
     <div lang="de">
-      <p>Schreib an <a class="plain" href="mailto:support@kchoal-monas.at">support@kchoal-monas.at</a>. Ich antworte auf Deutsch oder Englisch, meist innerhalb weniger Tage.</p>
-      <p style="color:var(--quiet)">Am besten mit Handymodell und Android-Version.</p>
+      <p class="doc-lead"><a class="plain" href="mailto:support@kchoal-monas.at">support@kchoal-monas.at</a><br>Ich antworte auf Deutsch oder Englisch, meist innerhalb weniger Tage.</p>
+      <p class="doc-note">Am besten mit Handymodell und Android-Version.</p>
 
       <h2>Häufige Fragen</h2>
-      <h3>Ich habe die Vollversion gekauft, aber auf meinem neuen Handy ist sie nicht freigeschaltet.</h3>
-      <p>Melde dich im Play Store mit demselben Google-Konto an, mit dem du gekauft hast. Öffne dann in der App die Seite zur Vollversion oder <b>Einstellungen › Bedienung › Hilfe</b> und tipp auf <b>Käufe wiederherstellen</b>.</p>
-      <h3>Bekomme ich eine Erstattung?</h3>
-      <p>Die Zahlung läuft über Google Play, Erstattungen auch. Wähle im <a href="https://play.google.com/store/account/orderhistory" rel="noopener">Bestellverlauf</a> <b>Erstattung beantragen</b>, oder schreib mir und nenn die Bestellnummer.</p>
-      <h3>Braucht die App Kamera oder Mikrofon?</h3>
-      <p>Der Handmodus nutzt die Frontkamera. Der Musikmodus braucht mit der eigenen Musik der App keine Berechtigung. Nur für Musik aus anderen Apps fragt Android nach der Mikrofon-Berechtigung, und das Mikrofon selbst bleibt aus. Beide Modi sind optional, und alles bleibt auf deinem Handy. Details: <a href="/privacy#deutsch">Datenschutzerklärung</a>.</p>
-      <h3>Warum haben meine Videoaufnahmen keinen Ton?</h3>
-      <p>Aufnahmen in der App erfassen nur die eigene Zeichenfläche und sind immer stumm, damit die App keine Bildschirmaufnahme-Freigabe braucht und nie Ton aufzeichnet. Für Clips mit Musik nutze den integrierten Bildschirmrekorder deines Handys.</p>
-      <h3>Die App läuft langsam.</h3>
-      <p>Öffne <b>Einstellungen › Darstellung</b>, stell <b>Grafik</b> auf <b>Niedrig</b> oder <b>Mittel</b> und wähl bei <b>Renderauflösung</b> die Option <b>Automatisch anpassen</b>. Auf <b>Auto</b> stimmt die App die Grafik von selbst auf dein Handy ab.</p>
-      <h3>Die flackernden Effekte stören mich.</h3>
-      <p>Bitte nutze die App dann nicht weiter, und wenn du lichtempfindlich bist oder zu epileptischen Anfällen neigst, verwende sie gar nicht. Am stärksten blinken und pulsieren die Effekte im Musikmodus. Im Dunkeln hilft es, die Helligkeit zu senken und Pausen zu machen. Den Licht- und Sicherheitshinweis der App findest du jederzeit unter <b>Einstellungen › Bedienung › Hilfe</b>.</p>
+      <details><summary>Ich habe die Vollversion gekauft, aber auf meinem neuen Handy ist sie nicht freigeschaltet.</summary><p>Melde dich im Play Store mit demselben Google-Konto an, mit dem du gekauft hast. Wähle in der App <b>Einstellungen › Hilfe › Käufe wiederherstellen</b>. Damit schaltest du die Vollversion wieder frei. Deine Kreationen und Aufnahmen bleiben auf dem bisherigen Gerät.</p></details>
+      <details><summary>Bekomme ich eine Erstattung?</summary><p>Folge der <a href="https://support.google.com/googleplay/answer/2479637?hl=de" rel="noopener">Anleitung von Google Play zur Erstattung</a> oder schreib mir mit deiner Bestellnummer.</p></details>
+      
+      <details><summary>Braucht die App Kamera oder Mikrofon?</summary><p>Nur, wenn du sie nutzen willst. Der Handmodus nutzt die Frontkamera und liest dabei nur, wo deine Finger sind. Der Musikmodus braucht mit der eigenen Musik der App keine Berechtigung; nur für Musik aus anderen Apps fragt Android nach der Mikrofon-Berechtigung, und das Mikrofon selbst bleibt aus. Nichts wird aufgezeichnet oder gesendet, alles bleibt auf deinem Handy. Details: <a href="/privacy#deutsch">Datenschutzerklärung</a>.</p></details>
+      <details><summary>Warum haben meine Videoaufnahmen keinen Ton?</summary><p>Aufnahmen in der App erfassen nur die eigene Zeichenfläche und sind immer stumm. So braucht die App keine Freigabe zur Bildschirmaufnahme und zeichnet nie Ton auf. Für Clips mit Musik nimm den integrierten Bildschirmrekorder deines Handys.</p></details>
+      <details><summary>Wo finde ich meine Bilder und Videos?</summary><p>Öffne die <b>Galerie</b> in der App. Neue Aufnahmen werden außerdem automatisch in deine Handygalerie unter <b>DCIM/Kchoaleidoscope</b> exportiert (unter Android 8 und 9 erfordert das die Speicherberechtigung). Damit der App-Speicher nicht unbegrenzt wächst, werden ältere private App-Kopien ab mehr als 300 Aufnahmen oder 500 MiB automatisch bereinigt (exportierte Kopien in deiner Handygalerie bleiben unberührt). Falls Android nach dem Löschen in der App eine Kopie behält, kannst du sie in der Handygalerie entfernen.</p></details>
+      <details><summary>Die App läuft langsam.</summary><p>Öffne <b>Einstellungen › Darstellung</b>, stell <b>Grafik</b> auf <b>Niedrig</b> oder <b>Mittel</b> und wähl bei <b>Renderauflösung</b> <b>Automatisch anpassen</b>. Auf <b>Auto</b> stimmt die App die Grafik von selbst auf dein Handy ab.</p></details>
+      <details><summary>Die flackernden Effekte stören mich.</summary><p>Bitte nutze die App dann nicht weiter, und wenn du lichtempfindlich bist oder zu epileptischen Anfällen neigst, verwende sie gar nicht. Am stärksten blinken und pulsieren die Effekte im Musikmodus. Im Dunkeln hilft es, die Helligkeit zu senken und Pausen zu machen. Den Hinweis findest du unter <b>Einstellungen › Hilfe › Licht- &amp; Sicherheitshinweis</b>.</p></details>
     </div>
   </main>
 

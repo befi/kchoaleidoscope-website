@@ -23,19 +23,20 @@
       <button type="button" id="lang-en" data-l="en" aria-pressed="true">EN</button>
       <button type="button" id="lang-de" data-l="de" aria-pressed="false">DE</button>
     </div>
+    <nav class="chapter-nav"><a data-keep-lang href="/#app"><span lang="en">The app</span><span lang="de">Die App</span></a><a href="/#music" data-keep-lang><span lang="en">Music mode</span><span lang="de">Musikmodus</span></a><a href="/#hand" data-keep-lang><span lang="en">Hand mode</span><span lang="de">Handmodus</span></a><a href="/#studio" data-keep-lang>Studio</a></nav>
   </header>
 
-  <main class="wrap doc">
-    <h1><img class="st" lang="en" src="assets/st/h-404-en.svg" alt="Nothing here"><img class="st" lang="de" src="assets/st/h-404-de.svg" alt="Hier ist nichts"></h1>
+  <main class="wrap doc doc--404">
+    <h1><img class="st" lang="en" src="assets/st/h-404-en.svg" alt="Only stars here"><img class="st" lang="de" src="assets/st/h-404-de.svg" alt="Hier sind nur Sterne"></h1>
 
     <div lang="en">
-      <p>This page does not exist, or its address has changed.</p>
-      <p><a href="/" data-keep-lang>› Back to the home page</a></p>
+      <p class="doc-lead">This page has drifted out of orbit.</p>
+      <p class="doc-next"><a href="/" data-keep-lang>› Back to the sky</a></p>
     </div>
 
     <div lang="de">
-      <p>Diese Seite gibt es nicht, oder ihre Adresse hat sich geändert.</p>
-      <p><a href="/" data-keep-lang>› Zurück zur Startseite</a></p>
+      <p class="doc-lead">Diese Seite ist aus der Umlaufbahn geraten.</p>
+      <p class="doc-next"><a href="/" data-keep-lang>› Zurück zum Himmel</a></p>
     </div>
   </main>
 
@@ -55,6 +56,6 @@
     </div>
   </footer>
 </div>
-<script src="site.js"></script>
+<script src="site.js" defer></script>
 </body>
 </html>
