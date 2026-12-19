@@ -49,7 +49,11 @@ document.documentElement.classList.add('js')
       <img src="assets/solar-bleed-tall-483x1050-2x.webp" alt="The Solar system of Kchoaleidoscope: a sun and its worlds made of points of light on a dark sky" width="966" height="2100">
     </picture>
   </div>
-  
+  <div class="samples" aria-hidden="true">
+    <video muted playsinline disablepictureinpicture preload="none" data-for="home" data-clip="assets/preview/sky/flower.mp4"></video>
+    <video muted playsinline disablepictureinpicture preload="none" data-for="music" data-clip="assets/preview/sky/silk.mp4" data-still="assets/preview/sky/silk.webp"></video>
+    <video muted playsinline disablepictureinpicture preload="none" data-for="hand" data-clip="assets/preview/sky/current.mp4" data-still="assets/preview/sky/current.webp"></video>
+  </div>
   <canvas class="fx" id="kchoal-fx" aria-hidden="true"></canvas>
 
   <header class="top">
@@ -70,7 +74,7 @@ document.documentElement.classList.add('js')
     </div>
   </header>
 
-  
+  <template id="sun-actions"><p class="act"><a class="go" href="#lab" data-view="lab"><span lang="en" data-st="t-try-en">› Try the Lab</span><span lang="de" data-st="t-try-de">› Lab ausprobieren</span></a></p></template>
   <!-- One view shows at a time, as the app's tour shows one stage: a star-written title where the app shows a
        focused planet's name, one sentence, and at most a note and an action. Every line with data-st is set by
        site.js in star-writing the app's own code painted (assets/st/t-*.svg, tools/sternenschrift/stills.tsv),
@@ -82,7 +86,7 @@ document.documentElement.classList.add('js')
       <div class="view__text">
         <p class="lede" lang="en" data-st="t-home-en">A universe shaped by your hands.</p>
         <p class="lede" lang="de" data-st="t-home-de">Ein Universum, geformt von deinen Händen.</p>
-        
+        <p class="act"><a class="go" href="#lab" data-view="lab"><span lang="en" data-st="t-try-en">› Try the Lab</span><span lang="de" data-st="t-try-de">› Lab ausprobieren</span></a></p>
         <p class="act compare"><a class="go" href="/app#versions" data-keep-lang><span lang="en" data-st="t-compare-en">› Free or full version?</span><span lang="de" data-st="t-compare-de">› Gratis oder Vollversion?</span></a></p>
         <p class="act availability"><span class="go" id="play"><span lang="en">Coming soon to Google Play</span><span lang="de">Bald bei Google Play</span></span></p>
         <p class="hint" lang="en">Drag the sky. Tap a world.</p>
@@ -102,24 +106,98 @@ document.documentElement.classList.add('js')
       </div>
     </section>
 
-    
+    <section class="view view--sub feature" data-view="lab" id="lab">
+      <canvas id="brush" aria-label="Lab"></canvas>
+      <h2 class="view__title"><img class="st" src="assets/st/h-lab.svg" alt="Lab"><span lang="de">Web-Demo · Vollversion</span><span lang="en">Web demo · Full version</span></h2>
+      <figure class="bench">
+        <div class="drawer">
+          <div class="mirrors">
+            <input id="mirror" type="range" min="0" max="8" value="4" aria-label="Mirrors">
+            <output for="mirror">X8</output>
+          </div>
+          <div class="axes">
+            <button type="button" data-axis="engine" aria-label="Engine"></button>
+            <button type="button" data-axis="shape" aria-label="Shape"></button>
+            <button type="button" data-axis="palette" aria-label="Palette"></button>
+            <button type="button" class="replay" aria-label="Replay" disabled>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 3.5L21 12 7 20.5Z"/></svg>
+            </button>
+            <a class="save" href="#my-sun" data-view="my-sun" aria-label="Preview your sun">
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="1.25" d="M2.4,2.4 H17.5 L21.6,6.5 V21.6 H2.4 Z M6.8,2.4 V9 H16.4 V2.4 M6.8,21.6 V13.1 H17.2 V21.6"/><path stroke-width="2.3" d="M2.4,2.4 h0.01 M6.8,2.4 h0.01 M11.9,2.4 h0.01 M17.3,2.4 h0.01 M21.6,6.5 h0.01 M21.6,11.6 h0.01 M21.6,16.6 h0.01 M21.6,21.6 h0.01 M17.2,21.6 h0.01 M12,21.6 h0.01 M6.8,21.6 h0.01 M2.4,21.6 h0.01 M2.4,16.8 h0.01 M2.4,12 h0.01 M2.4,7.2 h0.01 M6.8,9 h0.01 M16.4,9 h0.01 M6.8,13.1 h0.01 M17.2,13.1 h0.01"/><path stroke-width="1.9" d="M13.3,2.7 V6.4 M9.8,17.1 H14.2"/></svg>
+            </a>
+          </div>
+          <div class="wheel" role="group" aria-label="Engine"></div>
+          <div class="choice" aria-live="polite" aria-atomic="true"></div>
+        </div>
+      </figure>
+      <div class="view__text">
+        <p class="small" lang="en"><span class="lab-tip"><span>Draw and switch engines.</span><span>In the app, discoveries unlock Lab parts.</span></span>Tap the save icon to preview your sun.</p>
+        <p class="small" lang="de"><span class="lab-tip"><span>Zeichne und wechsle die Engine.</span><span>Funde in der App schalten Lab-Teile frei.</span></span>Tippe auf die Diskette für eine Vorschau deiner Sonne.</p>
+      </div>
+      <a class="feature-close" href="/" data-view="home" aria-label="Close"><svg width="21" height="21" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+    </section>
+
+    <section class="view view--sub feature" data-view="my-sun" id="my-sun">
+      <h2 class="view__title"><img class="st" src="assets/st/h-my-sun.svg" alt="My Sun"></h2>
+      <figure class="bench album">
+        <div class="frames">
+          <button type="button" class="prev-shot" aria-label="Previous"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4l-8 8 8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+          <div class="orbit-stage">
+            <button type="button" class="captures" aria-haspopup="dialog" aria-label="Enlarge">
+              <img data-image="assets/lab/lagoon/01-lab.png" width="1116" height="2484" data-en="Lagoon Braid starts in the Lab with X8." data-de="Lagoon Braid entsteht im Lab mit X8." alt="" hidden>
+              <img data-image="assets/lab/lagoon/02-saved.png" width="1116" height="2484" data-en="Saved in My Effects as Lagoon Braid." data-de="Als Lagoon Braid in My Effects gespeichert." alt="" hidden>
+              <img data-image="assets/lab/lagoon/03-flight.png" width="1116" height="2484" data-en="A blue trail leads to Planet 4." data-de="Eine blaue Spur führt zu Planet 4." alt="" hidden>
+              <img data-orbit data-image="assets/lab/lagoon/04-my-sun.png" width="1116" height="2484" data-en="My Sun. Planet 4 is the purple one on the right." data-de="My Sun. Rechts leuchtet Planet 4 in Violett." alt="" hidden>
+              <img data-image="assets/lab/lagoon/05-globe.png" width="1116" height="2484" data-en="The blue light on Planet 4 marks Lagoon Braid." data-de="Das blaue Licht auf Planet 4 zeigt dir Lagoon Braid." alt="" hidden>
+              <img data-image="assets/lab/lagoon/06-landing.png" width="1116" height="2484" data-en="Lagoon Braid floats between violet peaks." data-de="Lagoon Braid schwebt zwischen violetten Gipfeln." alt="" hidden>
+              <img data-image="assets/lab/lagoon/07-draw.png" width="1116" height="2484" data-en="Draw with Lagoon Braid in X8." data-de="Mit Lagoon Braid in X8 zeichnen." alt="" hidden>
+              <img data-image="assets/lab/lagoon/08-canvas.png" width="1116" height="2484" data-en="One stroke opens into eight petals." data-de="Ein Strich öffnet sich zu acht Blütenblättern." alt="" hidden>
+              <svg class="zoom-mark" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-width="1.5" aria-hidden="true"><circle cx="10" cy="10" r="6.8"/><path d="M15 15L21 21M7 10h6M10 7v6"/></svg>
+            </button>
+            <a class="brush-home" href="#lab" data-view="lab" hidden><canvas width="320" height="320" aria-hidden="true"></canvas></a>
+          </div>
+          <button type="button" class="next-shot" aria-label="Next"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+        </div>
+        <div class="wheels"></div>
+        <dialog class="shot-zoom" aria-label="Lagoon Braid">
+          <button type="button" class="zoom-close" aria-label="Close" autofocus><svg width="21" height="21" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+          <img width="1116" height="2484" alt="">
+        </dialog>
+        <figcaption aria-live="polite"></figcaption>
+      </figure>
+      <div class="view__text">
+        <p class="small" lang="en">Your planet grows with each creation you save.</p>
+        <p class="small" lang="de">Dein Planet wächst mit jeder Kreation.</p>
+        <p class="act"><a class="go" href="#lab" data-view="lab"><span lang="en" data-st="t-try-en">› Try the Lab</span><span lang="de" data-st="t-try-de">› Lab ausprobieren</span></a></p>
+      </div>
+      <a class="feature-close" href="/" data-view="home" aria-label="Close"><svg width="21" height="21" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3l14 14M17 3L3 17" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></a>
+    </section>
 
     <section class="view view--sub" data-view="music" id="music">
       <h2 class="view__title"><img class="st" lang="en" src="assets/st/h-music-en.svg" alt="Music mode"><img class="st" lang="de" src="assets/st/h-music-de.svg" alt="Musikmodus"></h2>
       <div class="view__text">
-        
+        <div class="sample-controls" hidden><span lang="en">Silk in X8</span><span lang="de">Silk in X8</span><button type="button" class="sample-play" hidden>
+          <svg width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="start" d="M7 4 20 12 7 20 Z"/><path class="again" d="M20 9a8 8 0 1 0-1.6 8.3M20 4v5h-5"/><path class="hold" d="M9 5v14M15 5v14"/>
+          </svg></button></div>
         <p class="lede" lang="en" data-st="t-music-en">Let the bass bend light.</p>
         <p class="lede" lang="de" data-st="t-music-de">Der Bass biegt Licht.</p>
         <p class="detail" lang="en">20 visualizers<span class="incl"> including Silk</span>, 8 color palettes</p>
         <p class="detail" lang="de">20 Visualizer<span class="incl"> mit Silk</span>, 8 Farbpaletten</p>
-        
+        <p class="act"><a class="go" href="/app#silk" data-keep-lang><span lang="en" data-st="t-silk-clip-en">› Compare Solo and X8</span><span lang="de" data-st="t-silk-clip-de">› Solo und X8 vergleichen</span></a></p>
       </div>
     </section>
 
     <section class="view view--sub" data-view="hand" id="hand">
       <h2 class="view__title"><img class="st" lang="en" src="assets/st/h-hand-en.svg" alt="Hand mode"><img class="st" lang="de" src="assets/st/h-hand-de.svg" alt="Handmodus"></h2>
       <div class="view__text">
-        
+        <div class="sample-controls" hidden><svg class="wave" viewBox="0 0 64 66" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8">
+          <path d="M25 60Q23 50 16 43L5 29Q3 23 10 24L21 34 14 12Q15 6 20 9L28 29 26 5Q28 0 32 4L35 28 40 8Q44 4 46 10L42 31 52 18Q58 16 57 23L51 39Q49 50 43 54L41 60"/>
+          <path d="M7 26 24 40 17 10M24 40 31 33 29 4M31 33 38 32 43 9M38 32 44 36 55 20M24 40 34 55 44 36" opacity=".58" stroke-width="1"/>
+          <g fill="currentColor" stroke="none"><circle cx="7" cy="26" r="2.1"/><circle cx="17" cy="10" r="2.1"/><circle cx="29" cy="4" r="2.1"/><circle cx="43" cy="9" r="2.1"/><circle cx="55" cy="20" r="2.1"/><circle cx="24" cy="40" r="2.1"/><circle cx="31" cy="33" r="2.1"/><circle cx="38" cy="32" r="2.1"/><circle cx="44" cy="36" r="2.1"/><circle cx="34" cy="55" r="2.1"/></g></svg><span class="sample-label"><span lang="en">Current</span><span lang="de">Current</span><small lang="en">App recording with a simulated gesture</small><small lang="de">App-Aufnahme mit simulierter Geste</small></span><button type="button" class="sample-play" hidden>
+          <svg width="23" height="23" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" aria-hidden="true">
+            <path class="start" d="M7 4 20 12 7 20 Z"/><path class="again" d="M20 9a8 8 0 1 0-1.6 8.3M20 4v5h-5"/><path class="hold" d="M9 5v14M15 5v14"/>
+          </svg></button></div>
         <p class="lede" lang="en" data-st="t-hand-en">Draw in the air.</p>
         <p class="lede" lang="de" data-st="t-hand-de">Zeichne in die Luft.</p>
         <p class="small" lang="en">Camera optional. No camera images are saved or sent.</p>
@@ -149,7 +227,9 @@ document.documentElement.classList.add('js')
     </span>
   </footer>
 </div>
-
+<script src="assets/preview/effects/catalog.js"></script>
+<script src="assets/preview/lab/fluid.js"></script>
+<script src="assets/preview/lab/workshop.js"></script>
 <script src="site.js"></script>
 </body>
 </html>
