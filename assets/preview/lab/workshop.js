@@ -1,6 +1,6 @@
 'use strict';
 
-// Private, local demonstration. Only the eight photographs show a saved Android brush.
+// Interactive browser demo for the Lab. The eight photographs in My Sun show a saved Android creation.
 window.createWorkshop = function createWorkshop(home, motion) {
   const paper = home.querySelector('#brush'), ctx = paper.getContext('2d');
   const replay = home.querySelector('.replay');
@@ -109,8 +109,8 @@ window.createWorkshop = function createWorkshop(home, motion) {
     const free = selected.palette === 'Classic' && engines[selected.engine].freeShapes.includes(selected.shape);
     const title = home.querySelector('#lab .view__title');
     title.dataset.access = free ? 'free' : 'full';
-    title.querySelector('[lang="en"]').textContent = free ? 'Web demo · Free in app' : 'Web demo · Full version';
-    title.querySelector('[lang="de"]').textContent = free ? 'Web-Demo · In der App gratis' : 'Web-Demo · Vollversion';
+    title.querySelector('[lang="en"]').textContent = free ? 'Web demo · Free brush in app' : 'Web demo · Full-version brush';
+    title.querySelector('[lang="de"]').textContent = free ? 'Web-Demo · Kostenloser Pinsel' : 'Web-Demo · Vollversions-Pinsel';
     drawer.style.setProperty('--accent', selected.palette === 'Lagoon' ? '#ffe68c' : swatch[2]);
     for (const button of axes) {
       const key = button.dataset.axis, points = glyphs[key];
@@ -287,7 +287,7 @@ window.createWorkshop = function createWorkshop(home, motion) {
   }
   for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) wheel.addEventListener(type, settle);
 
-  // Album & zoom for the eight unaltered FP6 Lagoon Braid photographs in #my-sun.
+  // Album & zoom for the eight Lagoon Braid app captures in #my-sun.
   let current = 0, requested = 0, active = false;
   function translate() {
     const de = home.dataset.lang === 'de';

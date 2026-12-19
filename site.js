@@ -1,12 +1,10 @@
 (() => {
   'use strict';
 
-  /* Solar settings. The static Google Play link and metadata come from tools/store_listing.py.
+  /* Solar settings.
      engine  URL of the engine bundle: the app's own Solar renderer compiled for the browser, an ES module that
-             defines KchoalSolar (contract: API.md beside the bundle's build, provenance in assets/engine/SOURCE.txt).
-             Empty: the still stays.
-     worlds  SolarSystemModel, Android 2965. Only three examples per planet are shown.
-             tools/sync_app_texts.py checks each teaser and tier against the Android catalogue. */
+             defines KchoalSolar. Empty: the still stays.
+     worlds  Five planets with three example effects shown per world. */
   const SITE = {
     engine: 'assets/engine/kchoalweb.mjs',
     worlds: [
@@ -18,7 +16,7 @@
     ],
   };
 
-  /* The owner's preview is hosted elsewhere: it keeps the still and its links stay put. */
+  /* Static preview mode keeps the still image and leaves links in place. */
   const PREVIEW = !!window.KM_PREVIEW;
 
   const page = document.querySelector('.page'); if (!page) return;
@@ -101,14 +99,12 @@
     const workshop = v => v === 'lab' || v === 'my-sun';
     const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
     /* A world's effects are written into the sky as the app names an effect on the globe: each name in the effect's
-       own colour (PLANET_LABEL, assets/st/e-*.svg, made by tools/sync_app_texts.py and build.sh). They come in one
-       after the other when the view opens. The sentence above them only counts them: what each one does is the app's
-       to show (owner, 29.11.2026: "der Rest soll man entdecken"). The plain list is for screen readers. */
+       own color (assets/st/e-*.svg). They come in one after the other when the view opens. The plain list is for
+       screen readers. */
     const effectSlug = name => 'e-' + name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const nameImg = (n, alt) => `<img class="st" data-src="assets/st/${effectSlug(n)}.svg" alt="${alt ? esc(n) : ''}">`;
-    /* Private preview only: the app's own recording of an effect, from window.KCHOAL_SAMPLES (the effect's name as the
-       app writes it -> a relative path, assets/preview/effects/catalog.js). Only a name with a recording becomes a
-       button; every other name stays a word, and nothing stands in for a missing recording. */
+    /* Effect sample recordings from window.KCHOAL_SAMPLES (assets/preview/effects/catalog.js). Only a name with a
+       recording becomes a button; every other name stays text. */
     const SAMPLES = (() => {
       const list = window.KCHOAL_SAMPLES, ok = Object.create(null);
       if (!list || typeof list !== 'object') return null;
@@ -144,11 +140,7 @@
     const viewOf = v => all.find(el => el.dataset.view === v);
     const shown = el => { const l = el.getAttribute('lang'); return !l || l === page.dataset.lang; };
 
-    /* The app's own words for every effect and for the Solar places that are not planets (the Sun, Planet Six, the
-       asteroid belt …), copied from the app by tools/sync_app_texts.py. Until they are here a world lists its effects
-       in one line; a place gets its view once they are. */
-    // The places the sky reports (API.md of bundle 3; the biomes of the app's outer world never are). Keep in step with
-    // REPORTED in tools/sync_app_texts.py.
+    /* Descriptions for each effect and non-planet Solar place (the Sun, Planet Six, asteroid belt, etc.). */
     const REPORTED = ['sun', 'planet_six', 'asteroid_belt', 'kuiper_archipelago'];
     fetch(new URL('assets/app-texts.json', document.baseURI).href).then(r => r.ok ? r.json() : null).catch(() => null).then(t => {
       if (!t) return;
@@ -184,7 +176,7 @@
        has landed, and every star twinkles once between full and 40 % brightness, 0.4 + 0.6 |sin(t · f + phase)|, with
        f 0.75 to 2.25 per second, then rests. The title is the same SVG the app's ConstellationWordmark painted, now
        inline. Nothing on the page moves for ever: every frame of an SVG animation is painted on the main thread next to
-       the live sky, and on the FP6 a never-ending twinkle made opening a view stutter (lead's measurement, 28.11.). */
+       the live sky, so stars settle cleanly after opening a view to keep mobile frame pacing smooth. */
     const svgTexts = new Map(), parsedSvgs = new Map(), parsedSentences = new Map();
     const R = Math.random;
     // Separate raw HTTP text fetch (0 ms main-thread XML cost) from parsing so prefetch() never stalls boot!
@@ -481,9 +473,8 @@
     const texts = el => shownTexts(el).forEach(t => { if (!t.dataset.laid || t.dataset.stale) { delete t.dataset.stale; setText(t); } });
 
     /* Every view is built ahead, one at a time in calm moments after the page has landed: its title alive, its lines
-       set, its effect names loaded (three per planet). A tap then finds it ready: loading the names in the tap
-       made the first world tap stutter on the FP6 (lead's measurement fp6-lag-6, 28.11.: a 100 ms frame of layout and
-       paint). With the data saver on nothing is built ahead and a world loads its names when it opens. */
+       set, its effect names loaded (three per planet), so the first world tap opens smoothly on mobile. With the data
+       saver on nothing is built ahead and a world loads its names when it opens. */
     const saveData = !!(navigator.connection && navigator.connection.saveData);
     const prepare = el => {
       const wasOff = el.classList.contains('is-off') && !el.classList.contains('is-on');
@@ -552,10 +543,9 @@
       try { wordmark.setVisible(view === 'home' && !wmHiddenByFg); } catch (e) {}
     };
     if (demo) langListeners.push(demo.translate);
-    /* Real app recordings (private preview: the stage, the clips and their catalogue never reach the public export).
-       Each recording shows on its own and only on black: the sky fades out before it and comes back when it ends or
-       is closed, and the world in focus stays held. A tap on the black, a key or the wheel ends a lead-in at once;
-       nothing here holds input. With reduced motion a recording waits on its first frame for its play button. */
+    /* Real app recordings. Each recording shows on its own and only on black: the sky fades out before it and comes back
+       when it ends or is closed, and the world in focus stays held. A tap on the black, a key or the wheel ends a lead-in
+       at once; nothing here holds input. With reduced motion a recording waits on its first frame for its play button. */
     const SKY_FADE = 360;   // .sample-fade and .showing-fx in site.css
     const quietMotion = () => mqReduced.matches || reducedMotion;
     const skyEl = home.querySelector('.sky');
@@ -773,10 +763,10 @@
     const samples = sampleStage ? bindSamples(sampleStage) : null;
     const showSample = samples && samples.enter;
 
-    /* A world's effect names play the app's own recording of that effect (private preview, SAMPLES above). One
-       recording at a time, only on black, with pause and close beneath it; the world stays in focus behind it and
-       comes back as it was. Switching keeps the running recording on screen until the next one runs, so nothing
-       flashes between them. The phone's Back closes a recording before it leaves the world. */
+    /* A world's effect names play the app's own recording of that effect (SAMPLES above). One recording at a time, only
+       on black, with pause and close beneath it; the world stays in focus behind it and comes back as it was. Switching
+       keeps the running recording on screen until the next one runs, so nothing flashes between them. The phone's Back
+       closes a recording before it leaves the world. */
     const films = SAMPLES ? (() => {
       const box = document.createElement('div');
       box.className = 'fx-film';
@@ -1032,12 +1022,11 @@
       }
     };
     const letGo = () => { if (solar) { try { solar.releaseFocus(); } catch (e) {} } };
-    /* Authentic app soundtrack (Quiet Horizon + Solar ambient bed) and A-minor UI chimes, rendered directly from the
-       app's own pure-Kotlin DSP synths (assets/audio/, tools/audio/build.sh).
-       Sound only ever starts from the sound button (owner, 18.12.2026: music only when it is wanted), softly at
-       BG_VOL; nothing plays on its own, on a first touch or with a recording. Cues follow deliberate actions only. The Lab
-       transition uses the same passage synth as My Sun. When active, a pre-gain Web Audio AnalyserNode taps Quiet Horizon's full live spectrum for audio-reactive type
-       and Music mode's kaleidoscope star-spectrum regardless of playback volume. */
+    /* Authentic app soundtrack (Quiet Horizon + Solar ambient bed) and A-minor UI chimes (assets/audio/).
+       Sound only ever starts from the sound button, softly at BG_VOL; nothing plays on its own, on a first touch or with
+       a recording. Cues follow deliberate actions only. The Lab transition uses the same passage synth as My Sun. When
+       active, a pre-gain Web Audio AnalyserNode taps Quiet Horizon's full live spectrum for audio-reactive type and Music
+       mode's kaleidoscope star-spectrum regardless of playback volume. */
     const sound = (() => {
       const BG_VOL = .25;
       let on = false;
@@ -1407,7 +1396,7 @@
         if (READ.includes(view)) solar.setScroll(1);
       } catch (e) { solar = null; root.classList.remove('live'); stillOnly(); }   // no WebGL2: the still stays
     };
-    /* Optional live performance HUD when ?stats=1 is in the URL (for real device checks on Fold / FP6 / desktop). */
+    /* Optional live performance HUD when ?stats=1 is in the URL. */
     if (new URLSearchParams(location.search).has('stats')) {
       const hud = document.createElement('pre');
       hud.style.cssText = 'position:fixed;left:8px;bottom:52px;z-index:99;margin:0;padding:6px 8px;background:rgba(0,0,0,.72);color:#9ef;font:11px/1.35 monospace;pointer-events:none;border-radius:4px';
