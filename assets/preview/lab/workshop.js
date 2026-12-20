@@ -419,7 +419,7 @@ window.createWorkshop = function createWorkshop(home, motion) {
 
   // Flowing curved path matching Lagoon Braid in X8 (complete 8-fold symmetric crown)
   // and a graceful flowing ribbon curl in Solo.
-  const demoPeriod = () => selected.engine === 'Fire' ? 1.32 : 1.95;
+  const demoPeriod = () => selected.engine === 'Fire' ? 1.85 : 2.45;
   function sampleNormPos(u, solo) {
     const a = u * tau;
     if (solo) {
@@ -660,29 +660,51 @@ window.createWorkshop = function createWorkshop(home, motion) {
     }
 
     function depositBurst(xCss, yCss, g) {
-      const baseR = size * .019;
-      const spin = 14.5 * (g.seed % 2 ? 1 : -1);
+      const baseR = size * .0175;
+      const spin = 4.2 * (g.seed % 2 ? 1 : -1);
       for (let m = 0; m < copies.length; m++) {
         const [a, b, c, d] = copies[m];
         const mx = a * xCss + c * yCss;
         const my = b * xCss + d * yCss;
         const det = a * d - b * c;
-        const off = size * .011;
+        const off = size * .0095;
         const ox = a * off, oy = b * off;
-        // Organic concentric/curled bloom instead of two separated bars on tap
-        splatDye(mx, my, baseR * 1.15, .64, .48, .72);
-        splatDye(mx - ox, my - oy, baseR * .92, .68, .12, .45);
-        splatDye(mx + ox * .75, my + oy * .75, baseR * .85, .68, .88, .55);
-        splatSwirl(mx, my, baseR * 2.5, spin * (det < 0 ? -1 : 1));
-        splatVel(mx - ox, my - oy, baseR * 1.8, -oy * 12, ox * 12);
-        splatVel(mx + ox, my + oy, baseR * 1.8, oy * 12, -ox * 12);
+        // Organic concentric/curled bloom instead of an explosive kick on tap
+        splatDye(mx, my, baseR * 1.12, .48, .48, .72);
+        splatDye(mx - ox, my - oy, baseR * .88, .50, .12, .45);
+        splatDye(mx + ox * .75, my + oy * .75, baseR * .82, .50, .88, .55);
+        splatSwirl(mx, my, baseR * 2.2, spin * (det < 0 ? -1 : 1));
+        splatVel(mx - ox, my - oy, baseR * 1.6, -oy * 3.6, ox * 3.6);
+        splatVel(mx + ox, my + oy, baseR * 1.6, oy * 3.6, -ox * 3.6);
+      }
+    }
+
+    function depositHoldBloom(xCss, yCss, g) {
+      const baseR = size * .0145;
+      const ang = simClock * 2.1 + g.seed * 4;
+      const ox = Math.cos(ang) * size * .0065;
+      const oy = Math.sin(ang) * size * .0065;
+      const pig = .5 + .45 * Math.sin(g.seed * 1.9 + simClock * 1.4);
+      const spin = 2.0 * (g.seed % 2 ? 1 : -1);
+      for (let m = 0; m < copies.length; m++) {
+        const [a, b, c, d] = copies[m];
+        const mx = a * xCss + c * yCss;
+        const my = b * xCss + d * yCss;
+        const mox = a * ox + c * oy;
+        const moy = b * ox + d * oy;
+        const det = a * d - b * c;
+        splatDye(mx - mox, my - moy, baseR, .22, .18 * pig, .52 * pig);
+        splatDye(mx + mox, my + moy, baseR * .94, .22, .82 + .18 * pig, .52 * pig);
+        splatSwirl(mx, my, baseR * 2.3, spin * (det < 0 ? -1 : 1));
+        splatVel(mx - mox, my - moy, baseR * 1.5, -moy * 1.5, mox * 1.5);
+        splatVel(mx + mox, my + moy, baseR * 1.5, moy * 1.5, -mox * 1.5);
       }
     }
 
     function depositSegment(ax, ay, bx, by, g, dtS) {
       const dx = bx - ax, dy = by - ay;
       const len = Math.hypot(dx, dy);
-      if (len < .4) return;
+      if (len < .5) return;
       const shape = selected.shape;
       const period = size * .215;
       const startPhase = g.phase;
@@ -701,21 +723,26 @@ window.createWorkshop = function createWorkshop(home, motion) {
       }
       g.phase = (g.phase + len) % period;
       const endNx = g.nx, endNy = g.ny;
-      const speed = Math.min(size * 2.4, len / Math.max(.008, dtS));
-      const jetScale = 1.25 + .0016 * speed;
-      const vxBase = (dx / len) * Math.min(size * 1.35, 115 + speed * .82) * jetScale;
-      const vyBase = (dy / len) * Math.min(size * 1.35, 115 + speed * .82) * jetScale;
+      const ribbon = shape === 'Ribbon';
+      const speed = Math.min(size * 1.25, len / Math.max(.012, dtS));
+      const transfer = ribbon ? .44 : .28;
+      const flowSpeed = Math.min(size * .58, 18 + speed * transfer);
+      const vxBase = (dx / len) * flowSpeed;
+      const vyBase = (dy / len) * flowSpeed;
       // Resolve both strands, even between widely spaced pointer events. Keep the
       // total momentum independent of how many stamps form a segment.
-      const impulses = Math.max(1, Math.min(10, Math.ceil(len / Math.max(3.5, size * .014))));
+      const impulses = Math.max(1, Math.min(8, Math.ceil(len / Math.max(4, size * .018))));
       // CreatorFluidRenderer lays Ribbon down as two adjacent pigment banks.
       // Its wider footprint stays continuous with fewer stamps than Braid.
-      const ribbon = shape === 'Ribbon';
       const ribbonRadius = size * (31 / 1116);
-      const pitch = size * (ribbon ? .012 : .005);
+      const pitch = size * (ribbon ? .012 : .0055);
       const steps = Math.max(1, Math.min(180, Math.ceil(len / pitch)));
       const weight = impulses / steps;
-      const pigBase = .5 + .46 * Math.sin(g.seed * 1.9 + simClock * 2.1);
+      const pigBase = .5 + .46 * Math.sin(g.seed * 1.9 + simClock * 1.6);
+      const swirlSpacing = size * .028;
+      g.swirlCarry = (g.swirlCarry || 0) + len;
+      const doSwirl = g.swirlCarry >= swirlSpacing;
+      if (doSwirl) g.swirlCarry %= swirlSpacing;
 
       for (let s = 1; s <= steps; s++) {
         const u = s / steps;
@@ -731,24 +758,24 @@ window.createWorkshop = function createWorkshop(home, motion) {
           const mvx = a * vxBase + c * vyBase, mvy = b * vxBase + d * vyBase;
           const det = a * d - b * c;
 
-          const sep = ribbon ? ribbonRadius * .74 : size * .026 * Math.sin(curPhase);
+          const sep = ribbon ? ribbonRadius * .74 : size * .025 * Math.sin(curPhase);
           const depth = ribbon ? 0 : Math.cos(curPhase);
-          const curlKick = depth * size * .52;
+          const curlKick = depth * size * .18;
           for (let bank = 0; bank < 2; bank++) {
             const side = bank === 0 ? -1 : 1;
             const front = depth * side;
             const sx = mx + mnx * sep * side;
             const sy = my + mny * sep * side;
-            const r = ribbon ? ribbonRadius : size * (.0096 + .0030 * front);
-            const amt = (.58 + .16 * Math.max(0, front)) * (impulses > 3 ? .74 : 1) * Math.max(.32,weight);
+            const r = ribbon ? ribbonRadius : size * (.0096 + .0028 * front);
+            const amt = (.44 + .12 * Math.max(0, front)) * (impulses > 3 ? .78 : 1) * Math.max(.26, weight);
             const ix = ribbon ? .26 * pigBase + .74 * bank
                               : (bank === 0 ? .18 * pigBase : .82 + .18 * pigBase);
             const iy = (ribbon ? .56 : .54) * pigBase;
             splatDye(sx, sy, r, amt, ix, iy);
-            splatVel(sx, sy, r * (ribbon ? 1.4 : 2.35), mvx + mnx * curlKick * side, mvy + mny * curlKick * side, weight);
+            splatVel(sx, sy, r * (ribbon ? 1.35 : 2.1), mvx + mnx * curlKick * side, mvy + mny * curlKick * side, weight);
           }
-          if (s === steps) {
-            splatSwirl(mx, my, size * .034, 8.5 * Math.sin(curPhase * 1.5) * (det < 0 ? -1 : 1));
+          if (doSwirl && s === steps) {
+            splatSwirl(mx, my, size * .030, 3.0 * Math.sin(curPhase * 1.5) * (det < 0 ? -1 : 1));
           }
         }
       }
@@ -757,7 +784,7 @@ window.createWorkshop = function createWorkshop(home, motion) {
     function down(id, nx, ny) {
       if (!ensureGrids()) return;
       const x = (nx - .5) * width, y = (ny - .5) * height;
-      const g = {x, y, nx: 0, ny: 1, hasDir: false, phase: 0, seed: id * 1.618, holdT: 0};
+      const g = {x, y, nx: 0, ny: 1, hasDir: false, phase: 0, seed: id * 1.618, holdT: 0, swirlCarry: 0};
       guides.set(id, g);
       depositBurst(x, y, g);
     }
@@ -766,6 +793,7 @@ window.createWorkshop = function createWorkshop(home, motion) {
       const g = guides.get(id);
       if (!g) { down(id, nx, ny); return; }
       const x = (nx - .5) * width, y = (ny - .5) * height;
+      if (Math.hypot(x - g.x, y - g.y) < .6) return;
       depositSegment(g.x, g.y, x, y, g, dtS);
       g.x = x; g.y = y; g.holdT = 0;
     }
@@ -776,15 +804,12 @@ window.createWorkshop = function createWorkshop(home, motion) {
     function step(dtS, liveCount, demoRunning, elapsed = dtS) {
       if (!ensureGrids()) return;
       simClock += dtS;
-      // Resting contact gentle breathing swirl so holding still stays alive.
+      // Resting contact gentle breathing bloom so holding still stays alive without jetting.
       for (const g of guides.values()) {
         g.holdT += dtS;
-        if (g.holdT > .055) {
-          const ang = simClock * 5.2 + g.seed * 4;
-          const r = size * .0095;
-          const tx = g.x + Math.cos(ang) * r, ty = g.y + Math.sin(ang) * r;
-          depositSegment(g.x, g.y, tx, ty, g, dtS);
-          g.holdT = .03;
+        if (g.holdT >= .12) {
+          depositHoldBloom(g.x, g.y, g);
+          g.holdT -= .095;
         }
       }
       if (!hasDye) return;
@@ -799,7 +824,7 @@ window.createWorkshop = function createWorkshop(home, motion) {
           absCurl[i] = Math.abs(w);
         }
       }
-      const vortEps = (demoRunning ? 16.5 : 20.5) * dtS;
+      const vortEps = (demoRunning ? 10.5 : 12.0) * dtS;
       for (let y = 2; y < vh - 2; y++) {
         const row = y * vw;
         for (let x = 2; x < vw - 2; x++) {
@@ -814,7 +839,7 @@ window.createWorkshop = function createWorkshop(home, motion) {
       }
 
       // 2. Semi-Lagrangian Velocity Advection + Viscous Drag
-      const drag = Math.exp(-.56 * dtS);
+      const drag = Math.exp(-.92 * dtS);
       const maxX = vw - 1.001, maxY = vh - 1.001;
       for (let y = 1; y < vh - 1; y++) {
         const row = y * vw;
@@ -1176,24 +1201,24 @@ window.createWorkshop = function createWorkshop(home, motion) {
     }
     function birth(x, y, burst) {
       const angle = random()*tau;
-      const speed = fire ? (burst ? 70+110*random() : 34+56*random())
-                         : (burst ? 90+220*random() : 35+130*random());
+      const speed = fire ? (burst ? 22+44*random() : 12+26*random())
+                         : (burst ? 28+68*random() : 12+38*random());
       const flame = fire && selected.shape === 'Flame';
       let vx = Math.cos(angle)*speed, vy = Math.sin(angle)*speed;
       if (fire) {
-        vx = (vx*.30 + (random()-.5)*84) * (flame ? .26 : 1);
-        vy = -(60+105*random()) * (flame ? 1.70 : 1);
+        vx = (vx*.28 + (random()-.5)*32) * (flame ? .28 : 1);
+        vy = -(26+44*random()) * (flame ? 1.28 : 1);
       }
       live.push({x,y,vx,vy,age:0,angle,
-        life: fire ? .38+.62*random() : .72+1.08*random(),
-        radius: fire ? (20+34*random())*(flame ? .77 : 1) : 8+9*random(),
+        life: fire ? .46+.62*random() : .82+1.05*random(),
+        radius: fire ? (19+30*random())*(flame ? .78 : 1) : 7.5+8*random(),
         variant: Math.floor(random()*(fire ? 4 : 3))});
     }
     const density = () => 1 / Math.sqrt(Math.sqrt(copies.length)*Math.max(1,fingers.size));
     function down(id, nx, ny) {
       const x = (nx-.5)*width*1116/size, y = (ny-.5)*height*1116/size;
-      fingers.set(id, {x,y,carry:0});
-      const n = Math.max(3, Math.floor((fire ? 12 : 18)*density()));
+      fingers.set(id, {x,y,carry:0,holdCarry:0,stillT:0});
+      const n = Math.max(2, Math.floor((fire ? 6 : 8)*density()));
       for (let i=0; i<n; i++) birth(x,y,true);
     }
     function move(id, nx, ny) {
@@ -1201,24 +1226,35 @@ window.createWorkshop = function createWorkshop(home, motion) {
       if (!p) return;
       const x = (nx-.5)*width*1116/size, y = (ny-.5)*height*1116/size;
       const dx = x-p.x, dy = y-p.y;
-      const rate = Math.hypot(dx,dy)*density()/(fire ? 9 : 8);
+      const dist = Math.hypot(dx,dy);
+      if (dist < .5) return;
+      const rate = dist*density()/(fire ? 18 : 16);
       for (let t=1-p.carry; t<=rate; t++) birth(p.x+dx*t/rate, p.y+dy*t/rate, false);
       p.carry = (p.carry+rate)%1;
+      p.stillT = 0;
       p.x = x; p.y = y;
     }
     function step(dt, liveCount, demoRunning, elapsed = dt) {
+      const holdRate = fire ? 22 : 16;
       for (const p of fingers.values()) {
-        p.carry += dt*(fire ? 88 : 64)*density();
-        while (p.carry >= 1) { p.carry--; birth(p.x,p.y,false); }
+        p.stillT += dt;
+        if (p.stillT >= .09) {
+          const ramp = clamp((p.stillT - .09) / .18, .35, 1);
+          p.holdCarry += dt*holdRate*density()*ramp;
+          while (p.holdCarry >= 1) { p.holdCarry--; birth(p.x,p.y,false); }
+        }
       }
+      const lift = fire ? 44 : 22;
+      const sway = fire ? 18 : 14;
+      const damp = Math.exp((fire ? -.85 : -1.25)*dt);
       let kept = 0;
       for (const p of live) {
         p.age += elapsed;
         if (p.age >= p.life) continue;
-        p.vy -= 108*dt;
-        p.vx += Math.sin(p.angle + p.y*.018)*30*dt;
+        p.vy = (p.vy - lift*dt)*damp;
+        p.vx = (p.vx + Math.sin(p.angle + p.y*.018)*sway*dt)*damp;
         p.x += p.vx*dt; p.y += p.vy*dt;
-        p.radius *= 1+.18*dt;
+        p.radius *= 1+(fire ? .14 : .08)*dt;
         live[kept++] = p;
       }
       live.length = kept;
@@ -1352,7 +1388,7 @@ window.createWorkshop = function createWorkshop(home, motion) {
     }
     // Physics stays bounded after a slow frame. Replay and fading follow real time.
     const elapsed = lastFrameTime ? Math.max(0, (now - lastFrameTime) * .001) : 1 / 60;
-    const dtS = clamp(elapsed, .004, .034);
+    const dtS = clamp(elapsed, .001, .034);
     lastFrameTime = now;
 
     let liveInputs = contacts.size;
@@ -1468,8 +1504,10 @@ window.createWorkshop = function createWorkshop(home, motion) {
     for (let i = 0; i < list.length; i++) {
       const pt = list[i];
       const [nx, ny] = normPos(pt, rect);
+      const stepPx = Math.hypot((nx - tip.x) * rect.width, (ny - tip.y) * rect.height);
+      if (stepPx < (i + 1 < list.length ? 2.2 : .8)) continue;
       const ptTime = now - Math.max(0, e.timeStamp - pt.timeStamp);
-      const dtS = Math.max(.004, (ptTime - tip.time) * .001);
+      const dtS = Math.max(.010, (ptTime - tip.time) * .001);
       const t = Math.max(0, ptTime - gestureStart);
       gesture.push({ type: 'move', x: nx, y: ny, t, pointer: tip.pointer });
       recordStrokePoint(nx, ny, t, tip.pointer);
