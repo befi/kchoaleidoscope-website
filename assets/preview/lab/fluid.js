@@ -167,19 +167,22 @@ window.createLabInk = function createLabInk() {
     jets[used++] = rx; jets[used++] = ry;
     jets[used++] = ix; jets[used++] = iy; jets[used++] = amt;
   }
+  function flush() {
+    if (!used || !w || lost) return;
+    gl.viewport(0,0,w,h);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,src.frame);
+    gl.useProgram(brush.id);
+    gl.bindVertexArray(vao);
+    gl.bufferData(gl.ARRAY_BUFFER,jets,gl.STREAM_DRAW,0,used);
+    gl.enable(gl.BLEND);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,used/7);
+    gl.disable(gl.BLEND);
+    gl.bindVertexArray(null);
+    used = 0;
+  }
   function step(vx,vy,dt,decay) {
     gl.viewport(0,0,w,h);
-    if (used) {
-      gl.bindFramebuffer(gl.FRAMEBUFFER,src.frame);
-      gl.useProgram(brush.id);
-      gl.bindVertexArray(vao);
-      gl.bufferData(gl.ARRAY_BUFFER,jets,gl.STREAM_DRAW,0,used);
-      gl.enable(gl.BLEND);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,used/7);
-      gl.disable(gl.BLEND);
-      gl.bindVertexArray(null);
-      used = 0;
-    }
+    flush();
     for (let i=0; i<vx.length; ++i) {
       speed[2*i] = vx[i]; speed[2*i+1] = vy[i];
     }
@@ -205,5 +208,5 @@ window.createLabInk = function createLabInk() {
     gl.drawArrays(gl.TRIANGLES,0,3);
     ctx.drawImage(canvas,0,0);
   }
-  return {resize,reset,add,step,render,isLost:()=>lost || gl.isContextLost()};
+  return {resize,reset,add,flush,step,render,isLost:()=>lost || gl.isContextLost()};
 };
