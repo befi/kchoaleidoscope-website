@@ -308,8 +308,8 @@ window.createWorkshop = function createWorkshop(home, motion) {
     captures.setAttribute('aria-label', (de ? 'Vergrößern' : 'Enlarge') + ' · ' + caption);
     large.alt = caption;
     marker.setAttribute('aria-label', (de ? 'Mit deinem Pinsel weiterzeichnen' : 'Draw with your brush again') + ', ' + selected.engine + ', ' + selected.shape + ', ' + selected.palette);
-    const tip = de ? 'Planet 4 leuchtet violett. Der Ring führt zurück ins Lab.' :
-      'Planet 4 glows purple. Tap the ring to return to Lab.';
+    const tip = de ? 'Deine Kreation kreist hier. Tipp auf den Ring, um ins Lab zurückzukehren.' :
+      'Your creation orbits here. Tap the ring to return to the Lab.';
     album.querySelector('figcaption').textContent = marker.hidden ? caption : tip;
   }
   function loadShot(i) {
@@ -1703,7 +1703,7 @@ window.createWorkshop = function createWorkshop(home, motion) {
       dispatchRealSave(fromKeyboard);
       return;
     }
-    // Preload initial and Planet 4 photos while the orb forms so arrival is instant.
+    // Preload initial and My Sun orbit photos while the orb forms so arrival is instant.
     loadShot(0);
     loadShot(3);
 
