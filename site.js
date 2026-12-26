@@ -2813,6 +2813,32 @@ void main() {
     placeStill();
   }
 
+  /* Cinematic trailer modal on the start page (lazy-loads MP4 only when clicked) */
+  const trailerModal = document.getElementById('trailer-modal');
+  const trailerVideo = document.getElementById('trailer-video');
+  const trailerClose = document.getElementById('trailer-close');
+  if (trailerModal && trailerVideo && typeof trailerModal.showModal === 'function') {
+    const closeTrailer = () => {
+      trailerVideo.pause();
+      try { trailerVideo.currentTime = 0; } catch (_) {}
+      if (trailerModal.open) trailerModal.close();
+    };
+    document.querySelectorAll('[data-open-trailer]').forEach(trigger => {
+      trigger.addEventListener('click', e => {
+        e.preventDefault();
+        if (!trailerVideo.getAttribute('src') && trailerVideo.dataset.src) {
+          trailerVideo.setAttribute('src', trailerVideo.dataset.src);
+        }
+        if (sndBtn && sndBtn.getAttribute('aria-pressed') === 'true') sndBtn.click();
+        trailerModal.showModal();
+        trailerVideo.play().catch(() => {});
+      });
+    });
+    if (trailerClose) trailerClose.addEventListener('click', closeTrailer);
+    trailerModal.addEventListener('cancel', e => { e.preventDefault(); closeTrailer(); });
+    trailerModal.addEventListener('click', e => { if (e.target === trailerModal) closeTrailer(); });
+  }
+
   /* preview only: links that lead out of the preview stay put */
   if (PREVIEW) document.querySelectorAll('a[href^="/"]').forEach(a => a.addEventListener('click', e => e.preventDefault()));
 })();
