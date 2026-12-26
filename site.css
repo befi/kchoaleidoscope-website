@@ -643,12 +643,13 @@ footer nav a{text-decoration:none;min-height:36px;display:inline-flex;align-item
 .fx-more{color:#c1d5e7;font:400 clamp(13px,1.05vw,16px)/1.4 var(--font);white-space:nowrap}
 @media(min-aspect-ratio:5/4){.view__text .fxs:has(.fx-more){margin-left:0}}
 .home .view__text:has(.detail),.home #hand .view__text{gap:16px}
-.home .view__text :is(.detail,.small,.hint,.availability,.availability span){font:400 clamp(14px,1.14vw,17px)/1.44 var(--plain);letter-spacing:.005em;color:#c5d6e5;text-wrap:balance;max-width:37ch}
+.home .view__text :is(.detail,.small,.hint,.availability:has(span#play),.availability:has(span#play) span,.availability-ios){font:400 clamp(14px,1.14vw,17px)/1.44 var(--plain);letter-spacing:.005em;color:#c5d6e5;text-wrap:balance;max-width:37ch}
 .home .view__text .detail{font-size:clamp(15px,1.25vw,19px);color:#e0eafa}
-.home .view__text .availability,.home .view__text .availability span{color:#c3d0de;letter-spacing:.03em;font-size:clamp(13px,1vw,16px);margin-top:0}
+.home .view__text .availability:has(span#play),.home .view__text .availability:has(span#play) span,.home .view__text .availability-ios{color:#c3d0de;letter-spacing:.03em;font-size:clamp(13px,1vw,16px);margin-top:0}
+.home .view__text .availability-ios{margin-top:-6px;color:#b8cad8;font-size:clamp(13px,.96vw,15px)}
 .home .view__text .hint{color:#b4cad8;margin:0 auto 2px;font-size:clamp(13px,1.04vw,16px)}
 .home.turned .hint{visibility:hidden}
-.home .view__text :is(.detail,.small,.availability,.act,.hint){position:relative;text-shadow:0 1px 5px #000,0 1px 13px #000,0 1px 4px #000}
+.home .view__text :is(.detail,.small,.availability,.availability-ios,.act,.hint){position:relative;text-shadow:0 1px 5px #000,0 1px 13px #000,0 1px 4px #000}
 .home #app .small{max-width:43ch;color:#dbdee6}
 .home .view__text a.go{filter:drop-shadow(0 1px 3px #000);font-size:clamp(17px,1.5vw,21px)}
 .home .view__text a.go:hover{filter:brightness(1.16)}
@@ -689,7 +690,7 @@ footer nav a{text-decoration:none;min-height:36px;display:inline-flex;align-item
  .home .view__title .st{--h:21px}
  .home :is(#home,#hand,#music,#app,#studio) .lede{font-size:19px}
  .home .view:not(.feature),.home .view:not(.feature) .view__text{gap:8px}
- .home .view__text :is(.detail,.small,.hint,.availability,.availability span){font-size:13px}
+ .home .view__text :is(.detail,.small,.hint,.availability:has(span#play),.availability:has(span#play) span,.availability-ios){font-size:13px}
  .home .view__text a.go{font-size:15px}
 }
 html:not(.start) body::before{background:url(assets/solar-bleed-band-900x900-2x.webp) no-repeat center 41% / cover;height:clamp(260px,43vh,490px);opacity:.39;mask-image:linear-gradient(#0006,#000 47%,transparent)}
