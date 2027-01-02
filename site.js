@@ -461,10 +461,6 @@
             el._copyHeight = height;
             el.style.setProperty('--copy-height', `${height}px`);
           }
-          // what stands below the headline keeps its veil while a turn draws the headline into the sky (site.css)
-          const lede = [...tx.querySelectorAll('.lede')].find(shown);
-          const below = lede ? Math.max(0, tx.scrollHeight - lede.offsetTop - lede.offsetHeight) : 0;
-          if (below !== el._belowLede) { el._belowLede = below; el.style.setProperty('--below-lede', `${below}px`); }
         }
       }
     };
@@ -1998,6 +1994,7 @@ uniform vec4 uP6Center;
 uniform vec4 uP6Params;
 uniform int uBodyCount;
 uniform vec4 uBodies[6];
+uniform float uFront;
 out vec4 fragColor;
 
 vec4 fetchText(vec2 cssPx) {
@@ -2031,7 +2028,7 @@ void main() {
     float strength = uP6Params.z;
 
     if (r < 1.08) {
-      p6CoreA = 1.0 - smoothstep(0.95, 1.04, r);
+      p6CoreA = (1.0 - smoothstep(0.95, 1.04, r)) * uFront;
     }
     if (uP6Center.w > 1.5 && r < reach && dist > 1e-3) {
       lensed = true;
@@ -2050,7 +2047,7 @@ void main() {
       }
       float secondaryFade = mix(0.68, 1.0, smoothstep(0.98, max(einsteinK, 1.05), r));
       tc *= mix(1.0, secondaryFade, strength);
-      tc *= smoothstep(0.96, 1.05, r);
+      tc *= mix(1.0, smoothstep(0.96, 1.05, r), uFront);
     }
   }
 
@@ -2073,7 +2070,7 @@ void main() {
         bodyA = max(bodyA, 1.0 - smoothstep(br * 0.94, br * 1.04, d));
       }
     }
-    float keep = 1.0 - max(p6CoreA, bodyA);
+    float keep = 1.0 - max(p6CoreA, bodyA * uFront);
     if (keep <= 0.001) discard;
     fragColor = tc * keep;
     return;
@@ -2083,7 +2080,7 @@ void main() {
   vec2 copyUv = (gl_FragCoord.xy - uCopyOrigin) / uCopyTexSize;
   vec3 solarRgb = texture(uSolarTex, copyUv).rgb;
   float solarLuma = max(solarRgb.r, max(solarRgb.g, solarRgb.b));
-  float ringFront = (1.0 - smoothstep(1.12, 2.75, r)) * smoothstep(0.05, 0.32, solarLuma);
+  float ringFront = (1.0 - smoothstep(1.12, 2.75, r)) * smoothstep(0.05, 0.32, solarLuma) * uFront;
 
   float bodyA = 0.0;
   for (int i = 0; i < 6; i++) {
@@ -2108,7 +2105,7 @@ void main() {
   if (ringFront > 0.001) {
     comp = min(comp + solarRgb * (ringFront * 0.94 * tc.a), vec3(1.0));
   }
-  float occl = max(p6CoreA, bodyA);
+  float occl = max(p6CoreA, bodyA * uFront);
   if (occl > 0.001) {
     comp = mix(comp, solarRgb, occl);
   }
@@ -2123,18 +2120,20 @@ void main() {
       let wmFbo = null, wmFboTex = null, wmFboW = 0, wmFboH = 0;
       let uSolarTex = null, uTextTex = null, uCopyOrigin = null, uCopyTexSize = null;
       let uBufH = null, uDpr = null, uTextRect = null, uClip = null;
-      let uP6Center = null, uP6Params = null, uBodyCount = null, uBodies = null;
+      let uP6Center = null, uP6Params = null, uBodyCount = null, uBodies = null, uFront = null;
       const makeLayer = kind => {
         const c = document.createElement('canvas');
         return { kind, canvas: c, ctx: c.getContext('2d', { alpha: true }), tex: null, snap: null, dirty: true, uploaded: false, gen: 0, pendingGen: 0, recheckAt: 0 };
       };
       const titleLayer = makeLayer(0), textLayer = makeLayer(1);
+      const veil = { canvas: document.createElement('canvas'), tex: null, key: '', some: false };
 
       const resetGlHandles = () => {
         boundGl = null; fgFailed = false;
         prog = null; vao = null; solarCopyTex = null;
         copyTexW = 0; copyTexH = 0;
         wmFbo = null; wmFboTex = null; wmFboW = 0; wmFboH = 0;
+        veil.tex = null; veil.key = '';
         titleLayer.tex = null; titleLayer.uploaded = false;
         textLayer.tex = null; textLayer.uploaded = false;
       };
@@ -2202,6 +2201,7 @@ void main() {
         solarCopyTex = makeTex();
         titleLayer.tex = makeTex();
         textLayer.tex = makeTex();
+        veil.tex = makeTex();
         copyFmt = (gl.getContextAttributes && gl.getContextAttributes().alpha) ? gl.RGBA : gl.RGB;
         // Pre-allocate tight lens patch buffer ONCE (512x512 -> 0 reallocations mid-drag!).
         allocCopyTex(gl, 512, 512);
@@ -2217,6 +2217,7 @@ void main() {
         uP6Params = gl.getUniformLocation(prog, 'uP6Params');
         uBodyCount = gl.getUniformLocation(prog, 'uBodyCount');
         uBodies = gl.getUniformLocation(prog, 'uBodies');
+        uFront = gl.getUniformLocation(prog, 'uFront');
         gl.useProgram(prog);
         gl.uniform1i(uSolarTex, 0);
         gl.uniform1i(uTextTex, 1);
@@ -2270,7 +2271,8 @@ void main() {
 
       const bodyArr = new Float32Array(24);
       let hiddenTitle = null, hiddenText = null, fgVeilTextOff = false;
-      let holdTitleUntil = 0, holdTextUntil = 0;
+      let holdTitleUntil = 0, holdTextUntil = 0, textInAt = 0;
+      const TEXT_FRONT_AFTER = 1600;
       let pendingTitleFlag = false, pendingTitleView = null, pendingTitleLang = '';
       refreshPendingTitle = el => {
         const target = el || viewOf(view);
@@ -2335,6 +2337,11 @@ void main() {
         return [0, danceState.lineAvgY, 1];
       };
 
+      // All type of a view goes behind the worlds while the sky is turned, only the safety note always stays in front.
+      const starTexts = active => shownTexts(active).filter(el => el.offsetWidth && el.closest('.view__text'));   // not the links a view keeps hidden
+      const plainTexts = active => [...active.querySelectorAll('.view__text :is(.availability-ios,.detail,.small,.film-btn)')]
+        .filter(el => el.offsetWidth && !el.dataset.st && !(active.id === 'app' && el.matches('.small')));
+
       const measureActiveTextBoxes = (active, vKey, lang, W, H) => {
         const boxes = [];
         const title = active.querySelector('.view__title');
@@ -2367,7 +2374,7 @@ void main() {
             if (t + r.height > y1) y1 = t + r.height;
           };
           const musicLns = [];
-          shownTexts(active).filter(el => el.matches('.lede')).forEach(el => {
+          starTexts(active).forEach(el => {
             const lns = el.querySelectorAll('.ln');
             if (lns.length) {
               const isLede = el.matches('.lede');
@@ -2380,6 +2387,7 @@ void main() {
               addRect(el.getBoundingClientRect(), 0, 0);
             }
           });
+          plainTexts(active).forEach(el => addRect(el.getBoundingClientRect(), 0, 0));
           if (!Number.isFinite(x0)) {
             const r = tx.getBoundingClientRect();
             if (r.width > 1 && r.height > 1) { x0 = r.left - ox; y0 = r.top - oy; x1 = r.right - ox; y1 = r.bottom - oy; }
@@ -2481,7 +2489,7 @@ void main() {
         // zero SVG Blob serialization or async decode, pixel-identical to DOM!).
         let allReady = true, needsSettle = false;
         const wordDraws = [], marks = [], underlines = [];
-        shownTexts(active).filter(el => el.matches('.lede')).forEach(el => {
+        starTexts(active).forEach(el => {
           const stx = el.querySelector('.stx');
           if (!stx) { allReady = false; return; }
           const csOp = Number.parseFloat(getComputedStyle(stx).opacity);
@@ -2529,20 +2537,121 @@ void main() {
         for (let i = 0; i < underlines.length; i++) {
           const u = underlines[i]; sc.globalAlpha = u.op;
           const ux = u.x * dpr, uy = u.y * dpr, uw = u.w * dpr;
+          // the same line and diamond as a.go .ln::after and ::before in site.css
           const grd = sc.createLinearGradient(ux, 0, ux + uw, 0);
-          grd.addColorStop(0, 'rgba(255,224,168,0.18)');
-          grd.addColorStop(.5, 'rgba(255,224,168,0.88)');
-          grd.addColorStop(1, 'rgba(255,191,168,0.18)');
+          [[0, 'rgba(255,197,139,0)'], [.38, '#ffc58b'], [.5, '#ffecd3'], [.62, '#ffc58b'], [1, 'rgba(255,197,139,0)']].forEach(([at, c]) => grd.addColorStop(at, c));
           sc.fillStyle = grd;
           sc.fillRect(ux, uy, uw, Math.max(1, dpr));
+          sc.save();
+          sc.translate(ux + uw / 2 + .5 * dpr, uy + .5 * dpr); sc.rotate(Math.PI / 4);
+          sc.fillStyle = '#ffdfaa'; sc.shadowColor = '#ffae50'; sc.shadowBlur = 7 * dpr;
+          sc.fillRect(-2.5 * dpr, -2.5 * dpr, 5 * dpr, 5 * dpr);
+          sc.restore();
         }
         sc.globalAlpha = 1;
+        const plain = plainTexts(active);
+        plain.forEach(el => paintPlain(sc, el, x0 + ox, y0 + oy, dpr));
+        [...starTexts(active), ...plain].forEach(el => el.classList.add('sky-type'));   // hidden by .in-sky, and only what is painted here
         layer.snap = { x: x0, y: y0, w: vw, h: vh, tx: 0, ty: 0, ready: true };
         layer.dirty = false;
         layer.uploaded = false;
         layer.recheckAt = needsSettle ? performance.now() + 750 : 0;
         return layer.snap;
       };
+      // Flat type and the film button, painted where the page has them: letter by letter, so spacing and breaks are the page's.
+      const paintPlain = (sc, el, x0, y0, dpr) => {
+        if (el.matches('.film-btn')) {
+          const r = el.getBoundingClientRect(), cs = getComputedStyle(el), lw = (parseFloat(cs.borderTopWidth) || 1) * dpr;
+          const x = (r.left - x0) * dpr + lw / 2, y = (r.top - y0) * dpr + lw / 2, w = r.width * dpr - lw, h = r.height * dpr - lw;
+          sc.beginPath();
+          sc.arc(x + h / 2, y + h / 2, h / 2, Math.PI / 2, Math.PI * 1.5); sc.arc(x + w - h / 2, y + h / 2, h / 2, -Math.PI / 2, Math.PI / 2); sc.closePath();
+          sc.fillStyle = cs.backgroundColor; sc.fill();
+          sc.strokeStyle = cs.borderTopColor; sc.lineWidth = lw; sc.stroke();
+          const svg = el.querySelector('svg'), path = svg && svg.querySelector('path');
+          if (path) {
+            const i = svg.getBoundingClientRect(), k = i.width * dpr / 24;
+            sc.save(); sc.translate((i.left - x0) * dpr, (i.top - y0) * dpr); sc.scale(k, k);
+            sc.fillStyle = getComputedStyle(svg).color; sc.fill(new Path2D(path.getAttribute('d'))); sc.restore();
+          }
+        }
+        const nodes = document.createTreeWalker(el, NodeFilter.SHOW_TEXT), range = document.createRange();
+        sc.save(); sc.textBaseline = 'alphabetic'; sc.textAlign = 'left';
+        for (let n = nodes.nextNode(); n; n = nodes.nextNode()) {
+          const cs = getComputedStyle(n.parentElement);
+          sc.font = `${cs.fontStyle} ${cs.fontWeight} ${parseFloat(cs.fontSize) * dpr}px ${cs.fontFamily}`;
+          sc.fillStyle = cs.color;
+          const ascent = sc.measureText('x').fontBoundingBoxAscent;
+          for (let i = 0; i < n.length; i++) {
+            if (!n.data[i].trim()) continue;
+            range.setStart(n, i); range.setEnd(n, i + 1);
+            const r = range.getBoundingClientRect();
+            if (r.width > 0) sc.fillText(n.data[i], (r.left - x0) * dpr, (r.top - y0) * dpr + ascent);
+          }
+        }
+        sc.restore();
+      };
+
+      /* The dark veils behind the type are the ::before gradients in site.css. They lie over the sky, so type drawn into the
+         sky would be dimmed by them, and dropping them makes the whole sky jump brighter. While type is in the sky the very
+         same gradients are painted under it instead and the CSS ones are hidden. */
+      const veilOf = (el, W) => {
+        const cs = el && getComputedStyle(el, '::before');
+        const g = cs && cs.content !== 'none' && cs.display !== 'none' && /^(linear|radial)-gradient\((.*)\)$/.exec(cs.backgroundImage);
+        if (!g) return null;
+        const parts = g[2].split(/,(?![^(]*\))/).map(t => t.trim()), isStop = t => /^(rgb|transparent)/.test(t);
+        const stops = parts.filter(isStop).map((t, i, all) => {
+          const at = /([\d.]+)%$/.exec(t), a = /rgba\([^)]*[,/]\s*([\d.]+)\)/.exec(t);
+          return [at ? at[1] / 100 : i / (all.length - 1), t.startsWith('transparent') ? 0 : a ? +a[1] : 1];
+        });
+        const fixed = cs.position === 'fixed', r = fixed ? { left: 0, top: 0 } : el.getBoundingClientRect(), [tx, ty] = elTranslate2d(cs.transform);
+        const w = parseFloat(cs.width), h = parseFloat(cs.height), x = r.left + parseFloat(cs.left) + tx, y = r.top + parseFloat(cs.top) + ty;
+        if (stops.length < 2 || ![x, y, w, h].every(Number.isFinite) || w < 1 || h < 1) return null;
+        return { kind: g[1], shape: isStop(parts[0]) ? '' : parts[0], stops, x, y, w, h };
+      };
+      const elTranslate2d = tr => { const m = /^matrix\(([^)]*)\)$/.exec(tr || ''), v = m ? m[1].split(',') : []; return [+v[4] || 0, +v[5] || 0]; };
+      const paintVeil = (gl, active, W, H, title, text) => {
+        const key = `${view}|${page.dataset.lang}|${W}x${H}|${+title}${+text}|${textLayer.gen}`;
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D, veil.tex);
+        if (key !== veil.key) {
+          const tx = active.querySelector('.view__text'), K = 4;
+          const list = [...(text ? [active, tx, ...[...tx.querySelectorAll('.small')].filter(el => el.offsetWidth)] : []), ...(title ? [active.querySelector('.view__title')] : [])].map(el => veilOf(el, W)).filter(Boolean);
+          const c = veil.canvas, cw = Math.ceil(W / K), ch = Math.ceil(H / K);
+          if (c.width !== cw || c.height !== ch) { c.width = cw; c.height = ch; }
+          const x = c.getContext('2d');
+          x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cw, ch);
+          list.forEach(v => {
+            x.setTransform(cw / W, 0, 0, ch / H, 0, 0);
+            let g;
+            if (v.kind === 'linear') {
+              const up = v.shape === 'to top' || v.shape === '0deg';
+              g = x.createLinearGradient(0, up ? v.y + v.h : v.y, 0, up ? v.y : v.y + v.h);
+            } else {
+              const [size, at] = v.shape.split(/(?:^| )at /), sz = /([\d.]+)% ([\d.]+)%/.exec(size || ''), ct = /([\d.]+)% ([\d.]+)%/.exec(at || '');
+              const rx = sz ? v.w * sz[1] / 100 : v.w / 2, ry = sz ? v.h * sz[2] / 100 : v.h / 2;
+              const cx = v.x + v.w * (ct ? ct[1] / 100 : .5), cy = v.y + v.h * (ct ? ct[2] / 100 : .5);
+              x.translate(cx, cy); x.scale(rx, ry);
+              g = x.createRadialGradient(0, 0, 0, 0, 0, 1);
+              v = { ...v, x: (v.x - cx) / rx, y: (v.y - cy) / ry, w: v.w / rx, h: v.h / ry };
+            }
+            v.stops.forEach(([at, a]) => g.addColorStop(Math.min(1, at), `rgba(0,0,0,${a})`));
+            x.fillStyle = g; x.fillRect(v.x, v.y, v.w, v.h);
+          });
+          gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, 0);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 1);
+          gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, c);
+          gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, 0);
+          veil.key = key; veil.some = list.length > 0;
+        }
+        if (!veil.some) return;
+        gl.uniform1i(uBodyCount, 0);
+        gl.uniform4f(uP6Center, 0, 0, 0, 0);
+        gl.uniform1f(uFront, 1);
+        gl.uniform4f(uTextRect, 0, 0, W, H);
+        gl.uniform4f(uClip, 0, 0, W, H);
+        gl.drawArrays(gl.TRIANGLES, 0, 3);
+      };
+
       const uploadLayer = (gl, layer) => {
         if (layer.uploaded || !layer.tex || !layer.snap || !layer.snap.ready) return false;
         gl.activeTexture(gl.TEXTURE1);
@@ -2629,9 +2738,10 @@ void main() {
         const textEndAt = Math.max(viewEnteredAt + (+(active.dataset.textDur || 850)), +(active.dataset.textAt || 0));
         const textEntering = !reducedMotion && now < textEndAt;
         if (titleEntering) { hitTitle = false; holdTitleUntil = 0; }
-        // The headline can pass behind a planet during a turn. At rest the
-        // text has to remain readable even when the orbit crosses it.
-        if (textEntering || lastTurn < viewEnteredAt || now - lastTurn > 1600) { hitText = false; holdTextUntil = 0; }
+        // All type can pass behind a planet during a turn. At rest the text has to remain readable and its links
+        // usable even when the orbit crosses them, so it fades back to the front.
+        const back = 1 - Math.min(1, Math.max(0, now - lastTurn - TEXT_FRONT_AFTER) / 350);
+        if (textEntering || lastTurn < viewEnteredAt || back <= 0) { hitText = false; holdTextUntil = 0; }
 
         // Hysteresis hold prevents near-boundary flapping without latching on resting framing.
         if (hitTitle) holdTitleUntil = now + 180;
@@ -2731,6 +2841,19 @@ void main() {
         if (rT && !wmTexReady) uploadLayer(gl, titleLayer);
         if (rX) uploadLayer(gl, textLayer);
 
+        gl.viewport(0, 0, bufW, bufH);
+        gl.disable(gl.DEPTH_TEST);
+        gl.disable(gl.SCISSOR_TEST);
+        gl.enable(gl.BLEND);
+        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+        gl.useProgram(prog);
+        gl.bindVertexArray(vao);
+        gl.uniform1f(uBufH, bufH);
+        gl.uniform1f(uDpr, dpr);
+        gl.activeTexture(gl.TEXTURE0);
+        gl.bindTexture(gl.TEXTURE_2D, solarCopyTex);
+        paintVeil(gl, active, W, H, !!rT, !!rX);
+
         // 5) Always bind solarCopyTex on unit 0 so uSolarTex is valid on both lensed and non-lensed paths;
         //    copy ONLY the tight Planet Six lens intersection (0 copyTexSubImage2D for normal planets!).
         let copyOriginX = 0, copyOriginY = 0;
@@ -2758,23 +2881,16 @@ void main() {
         }
 
         // 6) Composite each overlapped block in its own tight scissor strip via premultiplied alpha blending.
-        gl.viewport(0, 0, bufW, bufH);
-        gl.disable(gl.DEPTH_TEST);
-        gl.enable(gl.BLEND);
-        gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-        gl.useProgram(prog);
-        gl.bindVertexArray(vao);
         gl.uniform2f(uCopyOrigin, copyOriginX, copyOriginY);
         gl.uniform2f(uCopyTexSize, Math.max(1, copyTexW), Math.max(1, copyTexH));
-        gl.uniform1f(uBufH, bufH);
-        gl.uniform1f(uDpr, dpr);
         gl.uniform4f(uP6Center, p6Hit ? p6.x : 0, p6Hit ? p6.y : 0, p6Hit ? p6.shadowR : 0, lensReady ? 2 : (p6Hit ? 1 : 0));
-        gl.uniform4f(uP6Params, p6Hit ? (p6.einsteinK || 1.38) : 1.38, p6Hit ? (p6.reach || 4.8) : 4.8, p6Hit ? (p6.strength || 0) : 0, 0);
         gl.uniform1i(uBodyCount, bCount);
         if (bCount > 0) gl.uniform4fv(uBodies, bodyArr);
         gl.enable(gl.SCISSOR_TEST);
 
-        const drawOne = r => {
+        const drawOne = (r, front) => {
+          gl.uniform1f(uFront, front);
+          gl.uniform4f(uP6Params, p6Hit ? (p6.einsteinK || 1.38) : 1.38, p6Hit ? (p6.reach || 4.8) : 4.8, p6Hit ? (p6.strength || 0) * front : 0, 0);
           const sx0 = Math.max(0, Math.floor(r.minX * dpr)), sx1 = Math.min(bufW, Math.ceil(r.maxX * dpr));
           const syTop = Math.max(0, Math.floor(r.minY * dpr)), syBot = Math.min(bufH, Math.ceil(r.maxY * dpr));
           const sw = sx1 - sx0, sh = syBot - syTop;
@@ -2790,8 +2906,9 @@ void main() {
           gl.drawArrays(gl.TRIANGLES, 0, 3);
           return true;
         };
-        const drewT = !!(rT && drawOne(rT));
-        const drewX = !!(rX && drawOne(rX));
+        if (rX && !hiddenText) textInAt = now;
+        const drewT = !!(rT && drawOne(rT, 1));
+        const drewX = !!(rX && drawOne(rX, Math.min(back, (now - textInAt) / 140)));
 
         // 7) Hide ONLY the DOM block(s) that were actually drawn to WebGL (empty scissor never hides DOM text!).
         setHiddenEls(drewT ? titleEntry.el : null, drewX ? textEntry.el : null);

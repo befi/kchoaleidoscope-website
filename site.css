@@ -195,9 +195,9 @@ a.go .ln::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
 @media (aspect-ratio < 5/4){
   html.start{font-size:clamp(16px,calc(min(1.3vw,1vh) + 10.5px),21px)}
   /* Dynamic bottom readability veil sized to each view's actual copy height (set in site.js checkScroll). */
-  .view::before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--foot) + var(--copy-height,160px) + 52px);pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,.65) 50%,rgba(0,0,0,.33) 78%,transparent);transition:opacity .28s ease}
-  /* While a turn draws the headline into the sky, the veil opens only there; removing all of it made the sky jump. */
-  .views.is-fg-text .view.is-on::before{mask-image:linear-gradient(to top,#000 calc(var(--foot) + var(--below-lede,0px) - 34px),transparent calc(var(--foot) + var(--below-lede,0px) - 2px))}
+  .view::before{content:"";position:absolute;inset:auto 0 0;height:calc(var(--foot) + var(--copy-height,160px) + 52px);pointer-events:none;background:linear-gradient(to top,rgba(0,0,0,.82),rgba(0,0,0,.65) 50%,rgba(0,0,0,.33) 78%,transparent)}
+  /* While type is drawn into the sky, site.js paints this same veil under it (paintVeil): swapped at once, never faded. */
+  .views.is-fg-text .view.is-on::before{opacity:0}
 }
 @media (max-width:799px) and (aspect-ratio < 5/4){
   .home .top{flex-wrap:wrap;row-gap:3px;padding-top:max(10px,env(safe-area-inset-top,0px))}
@@ -638,8 +638,8 @@ footer nav a{text-decoration:none;min-height:36px;display:inline-flex;align-item
  .home .legal{column-gap:12px;font-size:12px}
  .home .view__text>.hint{letter-spacing:0}
 }
-/* Keep actions and effect examples legible in front of every orbit. */
-.view__text.in-sky > .lede{opacity:0}
+/* During a turn the worlds pass in front of the type, which is then painted in the sky (site.js); at rest it is back in front. */
+.view__text.in-sky .sky-type,.view__text.in-sky>.small::before{opacity:0}
 .view__text .fxs:has(.fx-more){display:flex;align-items:center;justify-content:center;gap:clamp(7px,2.4vw,16px);width:fit-content;max-width:100%;margin-inline:auto}
 .view__text .fxs:has(.fx-more) .st{min-width:0;height:auto;max-height:calc(2 * var(--h));margin:0;object-fit:contain}
 .fx-more{color:#c1d5e7;font:400 clamp(13px,1.05vw,16px)/1.4 var(--font);white-space:nowrap}
