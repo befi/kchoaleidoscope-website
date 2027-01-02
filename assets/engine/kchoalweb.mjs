@@ -21339,11 +21339,9 @@ out vec4 fragColor;
 
 vec3 fetchBackdrop(vec2 srcPx) {
     vec2 patchPos = srcPx - uCopyRect.xy;
-    vec2 inBox = smoothstep(vec2(-2.0), vec2(0.0), patchPos) *
-                 smoothstep(vec2(-2.0), vec2(0.0), uCopyRect.zw - patchPos);
-    float valid = inBox.x * inBox.y;
+    patchPos = uCopyRect.zw - abs(uCopyRect.zw - abs(patchPos));
     vec2 uv = (clamp(patchPos, vec2(0.5), uCopyRect.zw - vec2(0.5)) + uBackdropOffset) / uTexSize;
-    return texture(uBackdrop, uv).rgb * valid;
+    return texture(uBackdrop, uv).rgb;
 }
 
 void main() {
@@ -21414,11 +21412,9 @@ out vec4 fragColor;
 
 vec3 fetchBackdrop(vec2 srcPx) {
     vec2 patchPos = srcPx - uCopyRect.xy;
-    vec2 inBox = smoothstep(vec2(-2.0), vec2(0.0), patchPos) *
-                 smoothstep(vec2(-2.0), vec2(0.0), uCopyRect.zw - patchPos);
-    float valid = inBox.x * inBox.y;
+    patchPos = uCopyRect.zw - abs(uCopyRect.zw - abs(patchPos));
     vec2 uv = (clamp(patchPos, vec2(0.5), uCopyRect.zw - vec2(0.5)) + uBackdropOffset) / uTexSize;
-    return texture(uBackdrop, uv).rgb * valid;
+    return texture(uBackdrop, uv).rgb;
 }
 
 void main() {

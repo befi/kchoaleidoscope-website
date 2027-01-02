@@ -461,6 +461,10 @@
             el._copyHeight = height;
             el.style.setProperty('--copy-height', `${height}px`);
           }
+          // what stands below the headline keeps its veil while a turn draws the headline into the sky (site.css)
+          const lede = [...tx.querySelectorAll('.lede')].find(shown);
+          const below = lede ? Math.max(0, tx.scrollHeight - lede.offsetTop - lede.offsetHeight) : 0;
+          if (below !== el._belowLede) { el._belowLede = below; el.style.setProperty('--below-lede', `${below}px`); }
         }
       }
     };
@@ -1332,6 +1336,8 @@
         left = (W - w) / 2;
         st = (H - h) / 2 + sunShiftY(W,H,restOffsetYFor(W,H),p) - sunShiftY(sw,sh,-.14) * k;
       }
+      // smaller than the sky: its edges fade out instead of standing there as a square until the sky is live (site.css)
+      still.toggleAttribute('data-soft', !fit && (w < W - 1 || h < H - 1));
       [['--sl', left], ['--st', st], ['--sw', w], ['--sh', h]].forEach(([n, v]) => sky.style.setProperty(n, v.toFixed(1) + 'px'));
     };
     still.addEventListener('load', placeStill);
